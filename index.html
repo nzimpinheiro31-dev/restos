@@ -47,7 +47,8 @@ select.chip{appearance:auto;background:var(--bg);font-size:16px}
 .next{background:none;color:var(--accent);margin-top:4px}
 .pick{border-bottom:2px solid var(--accent)}.head{font:700 17px/1.2 BS,B,sans-serif;color:var(--ink);margin-top:18px}
 .sk{height:96px;border-bottom:1px solid var(--line);background:linear-gradient(var(--field),var(--field)) 0 18px/55% 18px no-repeat,linear-gradient(var(--field),var(--field)) 0 46px/35% 14px no-repeat}
-#map{height:calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:280px;margin:12px -16px 0;position:relative;z-index:0;background:var(--field);scroll-margin-top:130px}
+#map{height:calc(100dvh - 275px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:280px;margin:12px -16px 0;position:relative;z-index:0;background:var(--field);scroll-margin-top:130px}
+.leaflet-tooltip.name{color:#15171C;padding:3px 7px;line-height:1.2;max-width:150px}.name b,.name span{display:block;max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.name b{font:700 15px/1.2 BS,B,sans-serif}.name span{font-size:12px;color:#565D6B}
 .leaflet-popup-content{color:#15171C;font:15px/1.4 B,-apple-system,system-ui,sans-serif}.leaflet-popup-content b{display:block;font:700 18px/1.2 BS,B,sans-serif}.leaflet-popup-content a{display:inline-block;margin:8px 14px 0 0;color:#14378F;font-weight:600}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding:0 12px env(safe-area-inset-bottom)}
 nav button{flex:1;max-width:200px;min-height:56px;font-size:15px;color:var(--mute);border-top:3px solid transparent}
@@ -81,7 +82,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 try{localStorage.removeItem("data");localStorage.removeItem("pics")}catch{}
 let favs=load("favs",{}),radius=+load("radius",700)||700,data=null,consent=false,busy=false,run=0;
-let stopper=null,view="list",type="all",kind="all",openOnly=false,sort="near",query="",limit=20,map=null,pins=null,fitted="";
+let stopper=null,view="list",type="all",kind="all",openOnly=false,sort="near",query="",limit=20,map=null,pins=null,tips=null,shown=[],fitted="";
 const opened=new Set();
 let scrolls={};
 for(const[id,r]of Object.entries(favs)){if(!r||!r.name)delete favs[id];else r.m=null}
@@ -257,14 +258,34 @@ function drawMap(list){
   if(!window.L){box.textContent="La carte n’a pas pu se charger.";return}
   if(!map){map=L.map(box,{preferCanvas:true,zoomControl:false});
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-    pins=L.layerGroup().addTo(map)}
+    pins=L.layerGroup().addTo(map);tips=L.layerGroup().addTo(map);map.on("moveend",drawLabels)}
   map.invalidateSize();pins.clearLayers();
   const points=list.map(r=>[r.lat,r.lon]),me=[data.lat,data.lon];points.push(me);
-  for(const r of list){const o=openState(r.hours);L.circleMarker([r.lat,r.lon],{radius:9,color:"#fff",weight:2,fillColor:favs[r.id]?"#E8A400":o===false?"#8A909C":"#14378F",fillOpacity:1}).bindPopup(()=>popup(r)).addTo(pins)}
+  for(const r of list){const o=openState(r.hours);L.circleMarker([r.lat,r.lon],{radius:10,color:"#fff",weight:2,fillColor:favs[r.id]?"#E8A400":o===false?"#8A909C":"#14378F",fillOpacity:1}).bindPopup(()=>popup(r)).addTo(pins)}
   if(data.rough)L.circle(me,{radius:data.accuracy,color:"#D9480F",weight:1,fillOpacity:.1,interactive:false}).addTo(pins);
   L.circleMarker(me,{radius:8,color:"#fff",weight:3,fillColor:"#D9480F",fillOpacity:1}).bindPopup("Toi").addTo(pins);
   const key=[data.at,type,kind,openOnly,query].join("|");
   if(key!==fitted){fitted=key;map.fitBounds(points,{padding:[28,28],maxZoom:17})}
+  shown=list;drawLabels();
+}
+const dishes=r=>C[r.key]&&typeOf(r)!=="cafe"?C[r.key][2]:"";
+// name and cuisine next to each pin; a label that would cover another waits for a zoom
+function drawLabels(){
+  if(!map||!tips||$("map").hidden)return;
+  tips.clearLayers();
+  const size=map.getSize(),taken=[];
+  for(const r of shown){
+    if(taken.length>=40)break;
+    const p=map.latLngToContainerPoint([r.lat,r.lon]);
+    if(p.x<0||p.y<0||p.x>size.x||p.y>size.y)continue;
+    const box=el("div"),sub=dishes(r).split(",")[0]||label(r)||TYPES[typeOf(r)];
+    box.append(el("b",null,r.name),el("span",null,sub));
+    const w=Math.min(150,Math.max(r.name.length*8,sub.length*6.5)+16),left=p.x+14+w>size.x,x=left?p.x-14-w:p.x+14,y=p.y-19;
+    if(taken.some(t=>x<t.x+t.w+4&&t.x<x+w+4&&y<t.y+40&&t.y<y+40))continue;
+    taken.push({x,y,w});
+    const tip=L.tooltip({permanent:true,interactive:true,direction:left?"left":"right",offset:[left?-10:10,0],className:"name",opacity:1}).setLatLng([r.lat,r.lon]).setContent(box).addTo(tips);
+    tip.on("click",()=>L.popup().setLatLng([r.lat,r.lon]).setContent(popup(r)).openOn(map));
+  }
 }
 function popup(r){
   const d=el("div"),o=openState(r.hours);
@@ -272,9 +293,10 @@ function popup(r){
   d.append(el("b",null,r.name),el("div",null,facts(r,data.rough||r.m==null)));
   const line=[o===null?"":o?"Ouvert":"Fermé",o===null?"":nextChange(r.hours),price(r)&&"souvent "+price(r)].filter(Boolean).join(", ");
   if(line)d.append(el("div",null,line));
+  if(dishes(r))d.append(el("div",null,"Plats courants : "+dishes(r)));
   d.append(link(directions(r,"walking"),"Itinéraire"),link(place(r),"Photos et avis"));return d;
 }
-function dropMap(){if(map){map.remove();map=pins=null}fitted="";$("map").textContent=""}
+function dropMap(){if(map){map.remove();map=pins=tips=null}shown=[];fitted="";$("map").textContent=""}
 
 function search(){
   if(!consent){showGate();return}
