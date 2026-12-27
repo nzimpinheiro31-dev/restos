@@ -4,80 +4,110 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Restos">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
-<title>Restos autour</title>
 <link rel="stylesheet" href="leaflet.css">
+<title>Restos autour</title>
 <style>
-:root{--bg:#FFF6FA;--card:#fff;--ink:#331022;--mute:#7A5668;--accent:#800A53;--soft:#FFE3F0;--line:#F3D5E3;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#1B0C13;--card:#2A141F;--ink:#FFEAF3;--mute:#C9A3B5;--accent:#FFA6D0;--soft:#45202F;--line:#46232F}}
+:root{--bg:#FBF7F8;--card:#fff;--ink:#22111A;--mute:#75606A;--accent:#800A53;--on:#fff;--soft:#F8E8F0;--line:#EDE0E6;--ok:#146C3A;--okbg:#E3F4E9;--no:#9B2C1F;--nobg:#FBE9E6;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#140C10;--card:#21161C;--ink:#F8ECF2;--mute:#B9A2AD;--accent:#FF9FCE;--on:#2A0A1B;--soft:#38202C;--line:#35242D;--ok:#8FE0AE;--okbg:#163625;--no:#FFAFA3;--nobg:#45201B}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 100px);max-width:640px;margin:auto}
-h1{font-size:34px;letter-spacing:-.8px;line-height:1.1}#status{color:var(--mute);font-size:14px;margin:2px 0 14px}
-.seg,.chips{display:flex;gap:8px;margin-bottom:10px}.chips{overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}
-button{font:inherit;border:0;cursor:pointer;color:var(--ink)}
-.seg button,.chips button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 14px;white-space:nowrap;font-size:14px;min-height:40px}
-.seg button{flex:1}
-button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
-.card{background:var(--card);border-radius:24px;padding:16px;margin-top:14px;box-shadow:0 1px 2px #0000000f,0 8px 24px #80085314;overflow:hidden;animation:in .35s ease both}
-@keyframes in{from{opacity:0;transform:translateY(10px)}}
-.next{display:block;width:100%;margin-top:14px;min-height:48px;border-radius:99px;background:var(--soft);font-weight:600}
-#map{scroll-margin-top:calc(env(safe-area-inset-top) + 120px);height:calc(100dvh - 240px);min-height:340px;margin-top:6px;border-radius:24px;overflow:hidden;position:relative;z-index:0;background:var(--soft)}
-#map[hidden]{display:none}
-.leaflet-popup-content{color:#331022;font:14px/1.4 -apple-system,system-ui,sans-serif}.leaflet-popup-content b{font-size:16px;display:block}.leaflet-popup-content a{display:inline-block;margin:8px 12px 0 0;color:#800A53;font-weight:600}
-#tools{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -16px;padding:calc(env(safe-area-inset-top) + 8px) 16px 2px}
-#q{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px;min-height:44px}
-.hero{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 12px;background:var(--soft)}
-.label{font-size:12px;color:var(--mute);margin-top:10px}
-.sk{height:190px;border-radius:24px;margin-top:14px;background:linear-gradient(100deg,var(--card) 30%,var(--soft) 50%,var(--card) 70%) 0 0/300% 100%;animation:sh 1.2s linear infinite}
-@keyframes sh{to{background-position:-300% 0}}
-button:active,.go a:active{transform:scale(.97)}button,.go a{transition:transform .1s,background-color .2s}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.top{display:flex;gap:10px;align-items:flex-start}.top h2{font-size:19px;flex:1;overflow-wrap:anywhere}
-.fav{background:none;font-size:24px;line-height:1;width:44px;height:44px;margin:-10px -10px 0 0;color:var(--accent)}
-.meta{color:var(--mute);font-size:14px}.price{font-weight:700;color:var(--accent);margin-top:6px}
-.dish{font-size:14px;margin-top:4px}
-.go{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
-.go a{background:var(--soft);color:var(--ink);text-decoration:none;border-radius:14px;padding:8px 4px;text-align:center;font-size:13px}
-.go b{display:block;font-size:15px}
-.more{display:flex;gap:16px;margin-top:10px;font-size:14px}.more a{color:var(--accent);padding:4px 0}
-.empty{text-align:center;color:var(--mute);padding:48px 12px}.empty div{font-size:56px}
-#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 35%)}
-#go{display:block;width:100%;max-width:608px;margin:auto;background:var(--accent);color:var(--bg);font-weight:700;font-size:17px;border-radius:99px;min-height:54px}
-#go:disabled{opacity:.6}
-#gate{position:fixed;inset:0;z-index:9;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
-#gate[hidden]{display:none}
-#gate div{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:520px}
-#gate h2{font-size:21px;margin-bottom:6px}#gate p{color:var(--mute);font-size:14px;margin-bottom:16px}
-#gate button{display:block;width:100%;min-height:50px;border-radius:99px;font-weight:600}
-#allow{background:var(--accent);color:var(--bg)}#later{background:none}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;max-width:640px;margin:auto;padding:0 16px calc(env(safe-area-inset-bottom) + 92px)}
+button,input,select{font:inherit;color:var(--ink)}button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+button,.act,.chip{transition:transform .12s,background-color .2s}button:active,.act:active{transform:scale(.96)}
+header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 0 10px}
+header div{flex:1}h1{font-size:28px;letter-spacing:-.7px;line-height:1.1}#status{font-size:13px;color:var(--mute)}
+#go{width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--on);font-size:24px;flex:none}
+#go.spin span{display:inline-block;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
+#tools{position:sticky;top:0;z-index:3;background:var(--bg);margin:0 -16px;padding:calc(env(safe-area-inset-top) + 6px) 16px 8px}
+#q{width:100%;min-height:46px;border-radius:14px;border:0;background:var(--soft);padding:10px 14px;font-size:16px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:8px -16px 0;padding:0 16px}
+.chip{flex:none;min-height:38px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:7px 14px;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+select.chip{appearance:none;-webkit-appearance:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-top:10px;overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 170px}
+.hero{display:block;width:calc(100% + 28px);height:160px;object-fit:cover;margin:-14px -14px 12px;background:var(--soft)}
+.top{display:flex;gap:8px}.top h2{flex:1;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.fav{width:44px;height:44px;margin:-10px -8px -8px 0;font-size:24px;color:var(--accent);flex:none}
+.meta{font-size:14px;color:var(--mute);margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag{font-size:13px;border-radius:8px;padding:3px 8px;background:var(--soft)}
+.tag.ok{background:var(--okbg);color:var(--ok);font-weight:600}.tag.no{background:var(--nobg);color:var(--no);font-weight:600}
+.acts{display:flex;gap:8px;margin-top:12px}
+.act{flex:1;min-height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.act.main{background:var(--accent);color:var(--on)}
+.more{margin-top:12px;border-top:1px solid var(--line);padding-top:6px;font-size:14px}.more p{margin-top:6px}
+.more a{display:inline-block;color:var(--accent);padding:10px 16px 2px 0;font-weight:600}
+.empty{text-align:center;color:var(--mute);padding:56px 16px}.empty div{font-size:52px;margin-bottom:8px}
+.big{display:block;width:100%;min-height:50px;border-radius:14px;background:var(--accent);color:var(--on);font-weight:700;margin-top:16px}
+.next{background:var(--soft);color:var(--ink)}
+.sk{height:150px;border-radius:20px;margin-top:10px;background:linear-gradient(100deg,var(--card) 30%,var(--soft) 50%,var(--card) 70%) 0 0/300% 100%;animation:sh 1.2s linear infinite}@keyframes sh{to{background-position:-300% 0}}
+#map{height:calc(100dvh - 312px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:280px;margin-top:6px;border-radius:20px;overflow:hidden;position:relative;z-index:0;background:var(--soft);scroll-margin-top:130px}
+.leaflet-popup-content{color:#22111A;font:14px/1.4 -apple-system,system-ui,sans-serif}.leaflet-popup-content b{display:block;font-size:16px}.leaflet-popup-content a{display:inline-block;margin:8px 14px 0 0;color:#800A53;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 12px env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:200px;min-height:54px;font-size:12px;color:var(--mute);border-radius:12px}nav button span{display:block;font-size:21px;line-height:1.2}
+nav button[aria-current=page]{color:var(--accent);font-weight:700;background:var(--soft)}
 footer{color:var(--mute);font-size:12px;margin-top:20px}
+#gate{position:fixed;inset:0;z-index:9;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
+#gate div{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:520px;animation:up .3s ease}@keyframes up{from{transform:translateY(30px);opacity:0}}
+#gate h2{font-size:21px;margin-bottom:6px}#gate p{color:var(--mute);font-size:14px}#later{display:block;width:100%;min-height:48px;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<h1>Restos autour</h1>
-<p id="status" role="status">Appuie sur le bouton pour chercher.</p>
-<div class="seg" id="radius" aria-label="Rayon"></div>
-<div class="seg" id="sort" aria-label="Tri"></div>
-<div class="seg" id="view" aria-label="Affichage"></div>
-<div id="tools"><input id="q" type="search" placeholder="Nom ou cuisine…" aria-label="Filtrer par nom ou cuisine" enterkeyhint="search">
-<div class="chips" id="chips"></div></div>
-<div id="map" hidden></div>
-<main id="list"></main>
-<footer>Données © contributeurs OpenStreetMap. Temps, prix et plats sont indicatifs : ils dépendent de la distance ou du type de cuisine, pas de la carte du restaurant. Une photo n’apparaît que si OpenStreetMap, Wikidata ou Wikimedia Commons en rattache une au restaurant.</footer>
+<header><div><h1>Restos autour</h1><p id="status" role="status"></p></div><button id="go" type="button" aria-label="Actualiser la recherche"><span>↻</span></button></header>
+<div id="tools"><input id="q" type="search" placeholder="Nom, cuisine, plat…" aria-label="Chercher un nom, une cuisine ou un plat" enterkeyhint="search">
+<div class="row" id="opts"></div><div class="row" id="chips"></div></div>
+<div id="map" hidden></div><main id="list"></main>
+<footer>Données © contributeurs OpenStreetMap, parfois incomplètes. Horaires à confirmer (jours fériés non pris en compte). Prix et plats typiques dépendent du type de cuisine, pas de la carte. Ta position n’est pas enregistrée et les résultats sont effacés quand tu quittes l’app.</footer>
+<nav aria-label="Vues" id="nav"></nav>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gt"><div>
 <h2 id="gt">Utiliser ta position ?</h2>
-<p>Elle sert uniquement à chercher les restaurants autour de toi, pour cette visite. Elle est envoyée au service de cartes OpenStreetMap (Overpass), les images de la carte lui indiquent aussi le quartier affiché, et elle n’est pas enregistrée par l’application.</p>
-<button id="allow" type="button">Autoriser pour cette visite</button><button id="later" type="button">Pas maintenant</button></div></div>
-<div id="bar"><button id="go">Lancer la recherche</button></div>
+<p>Elle sert uniquement à chercher les restaurants autour de toi, pour cette visite. Elle est envoyée au service de cartes OpenStreetMap (les images de la carte lui indiquent aussi le quartier affiché) et n’est pas enregistrée par l’application.</p>
+<button class="big" id="allow" type="button">Autoriser pour cette visite</button><button id="later" type="button">Pas maintenant</button></div></div>
 <script src="leaflet.js"></script>
 <script>
 // cuisine: label, typical price per person, typical dishes
 const C={french:["Français","20–40 €","Bœuf bourguignon, confit de canard",["Bœuf bourguignon", "Confit de canard"]],italian:["Italien","18–35 €","Pâtes fraîches, tiramisu",["Pâtes alimentaires", "Tiramisu"]],pizza:["Pizza","12–22 €","Margherita, calzone",["Pizza Margherita", "Calzone"]],japanese:["Japonais","18–35 €","Ramen, yakitori",["Rāmen", "Yakitori"]],sushi:["Sushi","20–40 €","Maki, sashimi",["Maki", "Sashimi"]],chinese:["Chinois","14–25 €","Raviolis, canard laqué",["Jiaozi", "Canard laqué de Pékin"]],indian:["Indien","15–28 €","Poulet tikka masala, naan",["Poulet tikka masala", "Naan"]],thai:["Thaï","16–28 €","Pad thaï, curry vert",["Pad thaï", "Curry vert"]],vietnamese:["Vietnamien","12–22 €","Phở, bò bún",["Phở", "Bún bò Nam Bộ"]],korean:["Coréen","16–30 €","Bibimbap, barbecue",["Bibimbap", "Barbecue coréen"]],lebanese:["Libanais","14–28 €","Mezzé, chawarma",["Mezzé", "Chawarma"]],burger:["Burger","12–22 €","Cheeseburger, frites",["Cheeseburger", "Frite"]],kebab:["Kebab","8–14 €","Sandwich kebab, assiette",["Döner kebab", "Dürüm"]],mexican:["Mexicain","15–28 €","Tacos, quesadillas",["Taco", "Quesadilla"]],portuguese:["Portugais","18–32 €","Bacalhau, pastel de nata",["Bacalhau", "Pastel de nata"]],spanish:["Espagnol","18–32 €","Tapas, paella",["Tapas", "Paella"]],greek:["Grec","15–28 €","Souvlaki, moussaka",["Souvláki", "Moussaka"]],asian:["Asiatique","14–26 €","Nouilles sautées, raviolis",["Nouilles sautées", "Jiaozi"]],seafood:["Poisson","25–50 €","Poisson du jour, fruits de mer",["Poisson (aliment)", "Plateau de fruits de mer"]],steak_house:["Grill","25–50 €","Entrecôte, côte de bœuf",["Entrecôte", "Côte de bœuf"]],vegetarian:["Végétarien","15–28 €","Bowl, plat du jour",["Buddha bowl", "Salade composée"]],african:["Africain","15–28 €","Mafé, poulet yassa",["Mafé", "Yassa"]],moroccan:["Marocain","18–32 €","Couscous, tajine",["Couscous", "Tajine"]],turkish:["Turc","12–25 €","Grillades, pide",["Kebab", "Pide"]],crepe:["Crêpes","10–20 €","Galette complète, crêpe sucrée",["Galette de sarrasin", "Crêpe"]]};
+const ALIAS={ramen:"japanese",noodle:"asian",noodles:"asian",chicken:"",kebap:"kebab",doner:"kebab",pasta:"italian",regional:"",crepes:"crepe",galette:"crepe",tex_mex:"mexican",tapas:"spanish",couscous:"moroccan",seafood:"seafood",fish:"seafood",steak:"steak_house",vegan:"vegetarian",dim_sum:"chinese",bubble_tea:""};
+const OTHER={sandwich:"Sandwichs",chicken:"Poulet",bakery:"Boulangerie",coffee_shop:"Café",regional:"Cuisine régionale",bubble_tea:"Bubble tea",ice_cream:"Glaces",salad:"Salades",brunch:"Brunch",breakfast:"Petit-déjeuner",american:"Américain",peruvian:"Péruvien",brazilian:"Brésilien",argentinian:"Argentin",caribbean:"Antillais",ethiopian:"Éthiopien",mediterranean:"Méditerranéen",international:"Cuisine du monde"};
+const TYPES={restaurant:"Restaurant",fast_food:"Fast-food",cafe:"Café",bar:"Bar",pub:"Pub",food_court:"Halle gourmande",biergarten:"Brasserie en plein air"};
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-try{localStorage.removeItem("data")}catch{}
-let consent=false,data=null,favs=load("favs",{}),radius=load("radius",700),sort="near",filter="all",query="",busy=false;
+try{localStorage.removeItem("data");localStorage.removeItem("pics")}catch{}
+let favs=load("favs",{}),radius=+load("radius",700)||700,data=null,consent=false,busy=false,run=0;
+let view="list",type="all",kind="all",openOnly=false,sort="near",query="",limit=20,map=null,pins=null,fitted="";
+const opened=new Set();
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function link(href,text,cls){const a=el("a",cls,text);a.href=href;if(!href.startsWith("tel:")){a.target="_blank";a.rel="noopener"}return a}
+const norm=t=>t.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 function meters(a,b,c,d){const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.round(Math.hypot(x,y)*6371000)}
+const typeOf=r=>r.type||(r.fast?"fast_food":"restaurant");
+const label=r=>C[r.key]?C[r.key][0]:(r.raw||"");
+function price(r){const t=typeOf(r);if(!C[r.key])return"";if(t==="restaurant"||r.key==="kebab")return C[r.key][1];return t==="fast_food"?"8–15 €":""}
+
+// opening_hours: only the plain forms are read; anything else gives null (unknown)
+const DAYS=["Mo","Tu","We","Th","Fr","Sa","Su"],FR=["lun","mar","mer","jeu","ven","sam","dim"];
+function week(text){
+  if(!text)return null;
+  if(text.trim()==="24/7")return DAYS.map(()=>[[0,1440]]);
+  const w=DAYS.map(()=>null);
+  for(const part of text.split(";").map(s=>s.trim()).filter(Boolean)){
+    if(/^PH\b[^,]*(off|closed)$/.test(part))continue;
+    const m=part.match(/^(?:((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)(?:,PH)?\s+)?(off|closed|\d\d:\d\d-\d\d:\d\d(?:\s*,\s*\d\d:\d\d-\d\d:\d\d)*)$/);
+    if(!m)return null;
+    const days=[];
+    for(const bit of (m[1]||"Mo-Su").split(",")){const[x,y]=bit.split("-"),to=DAYS.indexOf(y||x);for(let i=DAYS.indexOf(x);;i=(i+1)%7){days.push(i);if(i===to)break}}
+    const spans=/^\d/.test(m[2])?m[2].split(",").map(s=>s.trim().split("-").map(t=>{const[h,n]=t.split(":").map(Number);return h*60+n})):[];
+    for(const d of days)w[d]=spans;
+  }
+  return w.map(x=>x||[]);
+}
+function openState(text,now=new Date()){
+  const w=week(text);if(!w)return null;
+  const d=(now.getDay()+6)%7,t=now.getHours()*60+now.getMinutes();
+  return w[d].some(([a,b])=>t>=a&&(b>a?t<b:true))||w[(d+6)%7].some(([a,b])=>b<=a&&t<b);
+}
+const frHours=s=>s.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/g,d=>FR[DAYS.indexOf(d)]).replace(/\b(off|closed)\b/g,"fermé").replace(/\bPH\b/g,"fériés");
+
 const commons=f=>({src:"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f)+"?width=700",page:"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(f.replace(/ /g,"_"))});
 function photoOf(t){
   for(const v of[t.wikimedia_commons,t.image]){
@@ -91,155 +121,177 @@ function photoOf(t){
 function img(src,alt,cls){const i=el("img",cls);i.alt=alt;i.loading="lazy";i.decoding="async";i.referrerPolicy="no-referrer";i.src=src;return i}
 const api=async(host,params)=>(await fetch("https://"+host+"/w/api.php?"+new URLSearchParams({format:"json",origin:"*",...params}))).json();
 async function morePhotos(list,mine){
-  const wd=list.filter(r=>!r.photo&&r.wd);
+  const wd=list.filter(r=>!r.photo&&r.wd);let found=false;
   for(let i=0;i<wd.length;i+=50){
     const part=wd.slice(i,i+50);
-    try{
-      const j=await api("www.wikidata.org",{action:"wbgetentities",ids:part.map(r=>r.wd).join("|"),props:"claims"});
-      for(const r of part){const f=j.entities?.[r.wd]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;if(f)r.photo=commons(f)}
-    }catch{}
+    try{const j=await api("www.wikidata.org",{action:"wbgetentities",ids:part.map(r=>r.wd).join("|"),props:"claims"});
+      for(const r of part){const f=j.entities?.[r.wd]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;if(f){r.photo=commons(f);found=true}}}catch{}
   }
   for(const r of list.filter(r=>!r.photo&&r.cat).slice(0,30)){
-    try{
-      const j=await api("commons.wikimedia.org",{action:"query",list:"categorymembers",cmtitle:r.cat,cmtype:"file",cmlimit:10});
+    try{const j=await api("commons.wikimedia.org",{action:"query",list:"categorymembers",cmtitle:r.cat,cmtype:"file",cmlimit:10});
       const f=j.query?.categorymembers?.map(x=>x.title.slice(5)).find(n=>/\.(jpe?g|png|webp)$/i.test(n));
-      if(f)r.photo=commons(f);
-    }catch{}
+      if(f){r.photo=commons(f);found=true}}catch{}
   }
-  if(mine===run&&list.some(r=>r.photo))render();
+  if(mine===run&&found)render();
 }
-function segment(id,items,current,pick){$(id).replaceChildren(...items.map(([v,l])=>{const b=el("button",null,l);b.type="button";b.setAttribute("aria-pressed",v===current);b.onclick=()=>pick(v);return b}))}
 
 function parse(json,lat,lon){
-  const seen=new Set();
-  return json.elements.map(o=>{const t=o.tags||{},p=o.center||o;
-    const key=(t.cuisine||"").split(";").map(s=>s.trim()).find(s=>C[s]);
+  const all=json.elements.map(o=>{
+    const t=o.tags||{},p=o.center||o,values=(t.cuisine||"").split(";").map(s=>s.trim().toLowerCase()).filter(Boolean);
+    const key=values.map(v=>C[v]?v:ALIAS[v]).find(v=>C[v])||"other",first=values[0]||"";
     const web=t.website||t["contact:website"]||"";
-    return{id:o.type+o.id,name:t.name,key:key||"other",fast:t.amenity==="fast_food",raw:(t.cuisine||"").split(";")[0].trim().replace(/_/g," ").replace(/^./,x=>x.toUpperCase()),lat:p.lat,lon:p.lon,m:meters(lat,lon,p.lat,p.lon),
-      hours:t.opening_hours||"",photo:photoOf(t),wd:/^Q\d+$/.test(t.wikidata||"")?t.wikidata:"",cat:/^Category:/.test(t.wikimedia_commons||"")?t.wikimedia_commons:"",phone:(t.phone||t["contact:phone"]||"").split(";")[0],web:/^https?:\/\//i.test(web)?web:""}})
-  .filter(r=>r.name&&r.lat!=null).sort((a,b)=>a.m-b.m)
-  .filter(r=>{const k=r.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
+    return{id:o.type+o.id,name:t.name||t.brand,type:t.amenity,key,raw:OTHER[first]||first.replace(/_/g," ").replace(/^./,x=>x.toUpperCase()),
+      lat:p.lat,lon:p.lon,m:meters(lat,lon,p.lat,p.lon),hours:t.opening_hours||"",
+      phone:(t.phone||t["contact:phone"]||"").split(";")[0],web:/^https?:\/\//i.test(web)?web:"",
+      street:[t["addr:housenumber"],t["addr:street"]].filter(Boolean).join(" "),
+      veg:/^(yes|only)$/.test(t["diet:vegetarian"]||""),terrace:t.outdoor_seating==="yes",takeaway:/^(yes|only)$/.test(t.takeaway||""),
+      photo:photoOf(t),wd:/^Q\d+$/.test(t.wikidata||"")?t.wikidata:"",cat:/^Category:/.test(t.wikimedia_commons||"")?t.wikimedia_commons:""}
+  }).filter(r=>r.name&&r.lat!=null&&TYPES[r.type]).sort((a,b)=>a.m-b.m);
+  // the same place mapped twice (point and building); two branches of a chain stay
+  const seen=new Map();
+  return all.filter(r=>{const k=norm(r.name),near=seen.get(k)||[];if(near.some(o=>meters(o.lat,o.lon,r.lat,r.lon)<60))return false;near.push(r);seen.set(k,near);return true});
 }
 
-const shown=new Set();
-function card(r,rough){
-  const c=C[r.key],a=el("article","card"),top=el("div","top");
-  if(shown.has(r.id))a.style.animation="none";shown.add(r.id);
-  const fav=el("button","fav",favs[r.id]?"★":"☆");fav.type="button";fav.setAttribute("aria-label","Favori "+r.name);fav.setAttribute("aria-pressed",!!favs[r.id]);fav.style.background="none";fav.style.color="var(--accent)";
-  fav.onclick=()=>{favs[r.id]?delete favs[r.id]:favs[r.id]={...r,m:undefined};save("favs",favs);render()};
-  top.append(el("h2",null,r.name),fav);
-  let credit=null;
-  if(r.photo){const h=img(r.photo.src,"Photo de "+r.name,"hero");credit=el("a","meta","Crédit photo");credit.href=r.photo.page;credit.target="_blank";credit.rel="noopener";h.onerror=()=>{h.remove();credit.remove()};a.append(h)}
-  a.append(top,el("p","meta",(r.fast?"Fast-food · ":"")+(label(r)||"Cuisine non précisée")+(rough?"":" · "+r.m+" m")));
-  if(price(r))a.append(el("p","price","≈ "+price(r)+" par personne"));
-  if(c)a.append(el("p","dish","Plats typiques de cette cuisine : "+c[2]));
-  if(r.hours)a.append(el("p","meta","Horaires (OSM) : "+r.hours));
-  const go=el("div","go");
-  [["walking","À pied",rough?"":"~"+Math.max(1,Math.round(r.m*1.3/80))+" min"],["transit","Transports","Voir"],["driving","Voiture",rough?"":"~"+Math.max(1,Math.round(r.m*1.4/250))+" min"]].forEach(([mode,label,time])=>{
-    const l=el("a");l.href="https://www.google.com/maps/dir/?api=1&destination="+r.lat+","+r.lon+"&travelmode="+mode;l.target="_blank";l.rel="noopener";
-    l.append(el("b",null,time||"Voir"),label);go.append(l)});
-  a.append(go);
-  const more=el("div","more");
-  const link=(href,text)=>{const l=el("a",null,text);l.href=href;l.target="_blank";l.rel="noopener";more.append(l)};
-  link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.name+" "+r.lat+","+r.lon),"Vraies photos et avis");
-  if(r.web)link(r.web,"Site");
-  if(r.phone)link("tel:"+r.phone.replace(/[^+\d]/g,""),"Appeler");
-  a.append(more);if(credit)a.append(credit);return a;
+function facts(r,far){
+  return[(TYPES[typeOf(r)]||"Restaurant"),label(r)].filter((x,i,a)=>x&&a.indexOf(x)===i).join(" · ")+(far?"":" · "+(r.m<1000?r.m+" m":(r.m/1000).toFixed(1).replace(".",",")+" km"));
+}
+const directions=(r,mode)=>"https://www.google.com/maps/dir/?api=1&destination="+r.lat+","+r.lon+(mode?"&travelmode="+mode:"");
+const place=r=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.name+" "+(r.street||r.lat+","+r.lon));
+
+function card(r){
+  const far=!data||data.rough||r.m==null,a=el("article","card"),top=el("div","top");
+  if(r.photo){const h=img(r.photo.src,"Photo de "+r.name,"hero");h.onerror=()=>h.remove();a.append(h)}
+  const fav=el("button","fav",favs[r.id]?"★":"☆");fav.type="button";fav.setAttribute("aria-label","Favori "+r.name);fav.setAttribute("aria-pressed",!!favs[r.id]);
+  fav.onclick=()=>{if(favs[r.id])delete favs[r.id];else favs[r.id]={...r,m:null};save("favs",favs);if(view==="fav")render();else{fav.textContent=favs[r.id]?"★":"☆";fav.setAttribute("aria-pressed",!!favs[r.id])}};
+  top.append(el("h2",null,r.name),fav);a.append(top,el("p","meta",facts(r,far)));
+  const tags=el("div","tags"),tag=(t,c)=>tags.append(el("span","tag"+(c?" "+c:""),t)),o=openState(r.hours);
+  if(o!==null)tag(o?"Ouvert":"Fermé",o?"ok":"no");
+  if(!far)tag("🚶 "+Math.max(1,Math.round(r.m*1.3/80))+" min");
+  if(!far&&r.m>600)tag("🚗 "+Math.max(1,Math.round(r.m*1.4/250))+" min");
+  if(price(r))tag("≈ "+price(r));
+  if(tags.childNodes.length)a.append(tags);
+  const acts=el("div","acts"),info=el("button","act","Détails");info.type="button";
+  const box=el("div","more");
+  if(r.street)box.append(el("p",null,"📍 "+r.street));
+  if(r.hours)box.append(el("p",null,"🕒 "+frHours(r.hours)));
+  const extra=[r.veg&&"options végétariennes",r.terrace&&"terrasse",r.takeaway&&"à emporter"].filter(Boolean).join(", ");
+  if(extra)box.append(el("p",null,"✓ "+extra));
+  if(C[r.key]&&typeOf(r)!=="cafe")box.append(el("p",null,"Plats typiques de cette cuisine : "+C[r.key][2]));
+  box.append(link(place(r),"Photos et avis"),link(directions(r,"transit"),"En transports"));
+  if(!far)box.append(link(directions(r,"driving"),"En voiture"));
+  if(r.phone)box.append(link("tel:"+r.phone.replace(/[^+\d]/g,""),"Appeler"));
+  if(r.web)box.append(link(r.web,"Site"));
+  if(r.photo)box.append(link(r.photo.page,"Crédit photo"));
+  const set=on=>{box.hidden=!on;info.textContent=on?"Masquer":"Détails";info.setAttribute("aria-expanded",on)};
+  info.onclick=()=>{opened.has(r.id)?opened.delete(r.id):opened.add(r.id);set(opened.has(r.id))};set(opened.has(r.id));
+  acts.append(link(directions(r,"walking"),"Itinéraire","act main"),info);a.append(acts,box);return a;
 }
 
-function moreButton(n){const b=el("button","next","Voir plus ("+n+")");b.type="button";b.onclick=()=>{limit+=20;render()};return b}
-function empty(text){const e=el("div","empty");e.append(el("div",null,"🍽️"),el("p",null,text));return e}
+function chip(text,on,pick){const b=el("button","chip",text);b.type="button";b.setAttribute("aria-pressed",on);b.onclick=()=>{pick();limit=20;render()};return b}
+function fill(id,nodes){const row=$(id),x=row.scrollLeft;row.replaceChildren(...nodes);row.scrollLeft=x}
+function controls(){
+  const radii=el("select","chip");radii.setAttribute("aria-label","Distance maximale");
+  for(const[v,t]of[[400,"400 m"],[700,"700 m"],[1500,"1,5 km"],[3000,"3 km"]]){const o=el("option",null,"📍 "+t);o.value=v;o.selected=v===radius;radii.append(o)}
+  radii.onchange=()=>{radius=+radii.value;save("radius",radius);if(data||busy)search()};
+  fill("opts",view==="fav"?[]:[radii,chip("Ouvert maintenant",openOnly,()=>openOnly=!openOnly),chip("Prix estimé ↑",sort==="price",()=>sort=sort==="price"?"near":"price")]);
+  if(view==="fav"||!data){fill("chips",[]);return}
+  const types=[["all","Tout"],...["restaurant","fast_food","cafe","bar"].filter(t=>data.list.some(r=>inType(r,t))).map(t=>[t,{restaurant:"Restos",fast_food:"Fast-food",cafe:"Cafés",bar:"Bars"}[t]])];
+  const counts={};for(const r of data.list)if(C[r.key]&&inType(r,type))counts[r.key]=(counts[r.key]||0)+1;
+  const kinds=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+  if(kind!=="all"&&!counts[kind])kind="all";
+  fill("chips",[...types.map(([v,t])=>chip(t,type===v&&(v!=="all"||kind==="all"),()=>{type=v;if(v==="all")kind="all"})),...kinds.map(k=>chip(C[k][0],kind===k,()=>kind=kind===k?"all":k))]);
+}
+const inType=(r,t)=>t==="all"||(t==="bar"?["bar","pub","biergarten"].includes(typeOf(r)):t==="restaurant"?["restaurant","food_court"].includes(typeOf(r)):typeOf(r)===t);
+const matches=r=>!query||norm([r.name,label(r),TYPES[typeOf(r)],r.street,C[r.key]?C[r.key][2]:""].join(" ")).includes(query);
+function results(){
+  if(view==="fav")return Object.values(favs).filter(r=>r&&r.name&&matches(r)).map(r=>data?.list.find(x=>x.id===r.id)||{...r,m:null});
+  let list=(data?data.list:[]).filter(r=>inType(r,type)&&(kind==="all"||r.key===kind)&&matches(r)&&(!openOnly||openState(r.hours)===true));
+  if(sort==="price")list=[...list].sort((a,b)=>(parseInt(price(a))||999)-(parseInt(price(b))||999)||a.m-b.m);
+  return list;
+}
+function empty(icon,text,action,run){const e=el("div","empty");e.append(el("div",null,icon),el("p",null,text));if(action){const b=el("button","big",action);b.type="button";b.onclick=run;e.append(b)}return e}
 
-let limit=20,view="list",map=null,pins=null,fitted="";
+function render(){
+  $("nav").replaceChildren(...[["list","☰","Liste"],["map","🗺️","Carte"],["fav","★","Favoris"]].map(([v,i,t])=>{const b=el("button");b.type="button";b.append(el("span",null,i),t);if(v===view)b.setAttribute("aria-current","page");b.onclick=()=>{view=v;limit=20;render();scrollTo(0,0)};return b}));
+  controls();
+  $("go").classList.toggle("spin",busy);$("go").disabled=busy;
+  const list=results(),out=$("list");
+  $("map").hidden=!(view==="map"&&data&&!busy);out.hidden=!$("map").hidden;
+  if(!busy)$("status").textContent=view==="fav"?list.length+" favori"+(list.length>1?"s":""):data?list.length+" adresse"+(list.length>1?"s":"")+" · "+new Date(data.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(data.rough?" · position imprécise":""):"Prêt à chercher";
+  if(!$("map").hidden){drawMap(list);return}
+  if(busy&&view!=="fav")return out.replaceChildren(el("div","sk"),el("div","sk"),el("div","sk"));
+  if(view==="fav")return out.replaceChildren(...(list.length?list.map(card):[empty("★","Touche ☆ sur une adresse pour la garder ici.")]));
+  if(!data)return out.replaceChildren(empty("🍽️","Trouve où manger autour de toi.","Chercher autour de moi",search));
+  if(!list.length)return out.replaceChildren(empty("🔍",openOnly?"Rien d’ouvert avec des horaires connus. Retire le filtre pour tout voir.":"Aucun résultat avec ces filtres.","Réinitialiser les filtres",()=>{type=kind="all";openOnly=false;query="";$("q").value="";render()}));
+  const cards=list.slice(0,limit).map(card);
+  if(list.length>limit){const b=el("button","big next","Voir plus ("+(list.length-limit)+")");b.type="button";b.onclick=()=>{limit+=20;render()};cards.push(b)}
+  out.replaceChildren(...cards);
+}
+
 function drawMap(list){
-  const box=$("map");box.hidden=false;
+  const box=$("map");
   if(!window.L){box.textContent="La carte n’a pas pu se charger.";return}
-  if(!map){
-    map=L.map(box,{preferCanvas:true});
+  if(!map){map=L.map(box,{preferCanvas:true,zoomControl:false});
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-    pins=L.layerGroup().addTo(map);
-  }
+    pins=L.layerGroup().addTo(map)}
   map.invalidateSize();pins.clearLayers();
-  const points=list.map(r=>[r.lat,r.lon]);
-  list.forEach(r=>L.circleMarker([r.lat,r.lon],{radius:9,color:"#fff",weight:2,fillColor:favs[r.id]?"#E8A400":"#800A53",fillOpacity:1}).bindPopup(()=>popup(r)).addTo(pins));
-  if(data){
-    const me=[data.lat,data.lon];points.push(me);
-    if(data.rough)L.circle(me,{radius:data.accuracy,color:"#1976F2",weight:1,fillOpacity:.1,interactive:false}).addTo(pins);
-    L.circleMarker(me,{radius:8,color:"#fff",weight:3,fillColor:"#1976F2",fillOpacity:1}).bindPopup("Toi").addTo(pins);
-  }
-  // recentre only when the set of places changes, so a zoom is not lost
-  const key=[data&&data.at,filter,sort,query].join("|");
-  if(key!==fitted){fitted=key;points.length?map.fitBounds(points,{padding:[28,28],maxZoom:17}):map.setView([46.6,2.4],5)}
+  const points=list.map(r=>[r.lat,r.lon]),me=[data.lat,data.lon];points.push(me);
+  for(const r of list){const o=openState(r.hours);L.circleMarker([r.lat,r.lon],{radius:9,color:"#fff",weight:2,fillColor:favs[r.id]?"#E8A400":o===false?"#8C7A83":"#800A53",fillOpacity:1}).bindPopup(()=>popup(r)).addTo(pins)}
+  if(data.rough)L.circle(me,{radius:data.accuracy,color:"#1976F2",weight:1,fillOpacity:.1,interactive:false}).addTo(pins);
+  L.circleMarker(me,{radius:8,color:"#fff",weight:3,fillColor:"#1976F2",fillOpacity:1}).bindPopup("Toi").addTo(pins);
+  const key=[data.at,type,kind,openOnly,query].join("|");
+  if(key!==fitted){fitted=key;map.fitBounds(points,{padding:[28,28],maxZoom:17})}
 }
 function popup(r){
-  const d=el("div"),p=price(r);
-  if(r.photo){const m=img(r.photo.src,"Photo de "+r.name);m.style.cssText="width:100%;height:110px;object-fit:cover;border-radius:10px";m.onerror=()=>m.remove();d.append(m)}
-  d.append(el("b",null,r.name),el("div",null,(r.fast?"Fast-food · ":"")+(label(r)||"Cuisine non précisée")+(data&&!data.rough&&r.m!=null?" · "+r.m+" m":"")));
-  if(p)d.append(el("div",null,"≈ "+p+" par personne"));
-  const link=(href,text)=>{const a=el("a",null,text);a.href=href;a.target="_blank";a.rel="noopener";d.append(a)};
-  link("https://www.google.com/maps/dir/?api=1&destination="+r.lat+","+r.lon+"&travelmode=walking","Itinéraire");
-  link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.name+" "+r.lat+","+r.lon),"Photos et avis");
-  return d;
+  const d=el("div"),o=openState(r.hours);
+  if(r.photo){const m=img(r.photo.src,"Photo de "+r.name);m.style.cssText="width:100%;height:100px;object-fit:cover;border-radius:10px";m.onerror=()=>m.remove();d.append(m)}
+  d.append(el("b",null,r.name),el("div",null,facts(r,data.rough||r.m==null)));
+  const line=[o===null?"":o?"Ouvert":"Fermé",price(r)&&"≈ "+price(r)].filter(Boolean).join(" · ");
+  if(line)d.append(el("div",null,line));
+  d.append(link(directions(r,"walking"),"Itinéraire"),link(place(r),"Photos et avis"));return d;
 }
-function dropMap(){if(map){map.remove();map=pins=null}fitted="";$("map").hidden=true;$("map").textContent=""}
-const label=r=>C[r.key]?C[r.key][0]:(r.raw||"");
-const price=r=>r.fast&&r.key!=="kebab"?(r.key==="other"?"":"8–15 €"):(C[r.key]?C[r.key][1]:"");
-const norm=t=>t.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
-function render(){
-  segment("radius",[[400,"400 m"],[700,"700 m"],[1500,"1,5 km"]],radius,v=>{radius=v;save("radius",v);render();if(data)search()});
-  segment("sort",[["near","Plus proches"],["cheap","Prix estimé ↑"],["fav","Favoris ★"]],sort,v=>{sort=v;limit=20;render()});
-  segment("view",[["list","Liste"],["map","Carte"]],view,v=>{view=v;render();if(v==="map")$("map").scrollIntoView({behavior:"smooth"})});
-  if(busy){$("map").hidden=true;$("list").hidden=false;return}
-  $("map").hidden=true;$("list").hidden=false;
-  if(!data&&!(view==="map"&&sort==="fav")){const f=sort==="fav"?Object.values(favs).filter(r=>r&&r.name&&(!query||norm(r.name+" "+label(r)).includes(query))):[];$("chips").replaceChildren();$("list").replaceChildren(...(f.length?f.map(r=>card(r,true)):[empty(sort==="fav"?"Aucun favori pour l’instant.":"Les restaurants autour de toi apparaîtront ici.")]));return}
-  const found=data?data.list:[];
-  const keys=[...new Set(found.map(r=>r.key).filter(k=>C[k]))];
-  if(filter!=="all"&&filter!=="fast"&&!keys.includes(filter))filter="all";
-  segment("chips",[["all","Tout"],["fast","Fast-food"],...keys.map(k=>[k,C[k][0]])],filter,v=>{filter=v;limit=20;render()});
-  const low=r=>parseInt(price(r))||999;
-  const match=r=>filter==="all"||(filter==="fast"?r.fast:r.key===filter);
-  let list=found.filter(match);
-  if(sort==="fav")list=Object.values(favs).filter(r=>r&&r.name&&match(r)).map(r=>found.find(x=>x.id===r.id)||{...r,m:null});
-  if(query)list=list.filter(r=>norm(r.name+" "+label(r)).includes(query));
-  if(sort==="cheap")list=[...list].sort((a,b)=>low(a)-low(b)||a.m-b.m);
-  $("status").textContent=list.length+" adresse"+(list.length>1?"s":"")+(data?" · recherche de "+new Date(data.at).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"")+(data&&data.rough?" · position imprécise : distances masquées":"");
-  if(view==="map"){$("list").hidden=true;drawMap(list);return}
-  $("list").replaceChildren(...(list.length?[...list.slice(0,limit).map(r=>card(r,!data||data.rough||r.m==null)),...(list.length>limit?[moreButton(list.length-limit)]:[])]:[empty(sort==="fav"?"Aucun favori pour l’instant. Touche ☆ sur un restaurant.":"Aucun restaurant trouvé. Élargis le rayon.")]));
-}
+function dropMap(){if(map){map.remove();map=pins=null}fitted="";$("map").textContent=""}
 
-let run=0;
 function search(){
   if(!consent){$("gate").hidden=false;return}
-  const mine=++run,btn=$("go"),say=t=>$("status").textContent=t;
-  const done=()=>{btn.disabled=false;btn.textContent=data?"Relancer la recherche":"Lancer la recherche"};
-  if(!navigator.geolocation)return say("Ce navigateur ne donne pas la position.");
-  btn.disabled=true;btn.textContent="Recherche…";say("Localisation…");
+  if(!navigator.geolocation){$("status").textContent="Ce navigateur ne donne pas la position.";return}
+  const mine=++run;
+  const fail=text=>{busy=false;render();$("status").textContent=text};
+  busy=true;render();$("status").textContent="Localisation…";
   navigator.geolocation.getCurrentPosition(async pos=>{
     if(mine!==run)return;
     const{latitude,longitude,accuracy}=pos.coords,lat=+latitude.toFixed(4),lon=+longitude.toFixed(4);
-    say("Recherche des restaurants…");busy=true;$("map").hidden=true;$("list").hidden=false;$("list").replaceChildren(el("div","sk"),el("div","sk"),el("div","sk"));
-    const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),25000);
-    try{
-      const q=`[out:json][timeout:20];nwr[amenity~"^(restaurant|fast_food)$"][name](around:${radius},${lat},${lon});out center;`;
-      const res=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:q}),signal:stop.signal});
-      if(!res.ok)throw new Error(res.status);
-      const json=await res.json();
-      if(mine!==run)return;
-      busy=false;limit=20;data={list:parse(json,lat,lon),lat,lon,accuracy,at:Date.now(),rough:accuracy>200};render();morePhotos(data.list,mine);
-    }catch{if(mine===run){busy=false;render();say("Le service de cartes n’a pas répondu. Réessaie dans un instant.")}}
-    finally{clearTimeout(timer);if(mine===run)done()}
-  },err=>{if(mine!==run)return;done();say(err.code===1?"Position refusée. Autorise-la dans Réglages > Confidentialité > Service de localisation.":"Position introuvable. Réessaie près d’une fenêtre.")},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    $("status").textContent="Recherche des adresses…";
+    const around=`(around:${radius},${lat},${lon})`;
+    const q=`[out:json][timeout:25];(nwr[amenity~"^(restaurant|fast_food|cafe|food_court|biergarten)$"]${around};nwr[amenity~"^(bar|pub)$"][food=yes]${around};nwr[amenity~"^(bar|pub)$"][cuisine]${around};);out center;`;
+    for(let attempt=1;;attempt++){
+      const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),30000);
+      try{
+        const res=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:q}),signal:stop.signal});
+        if(!res.ok)throw new Error(res.status);
+        const json=await res.json();
+        if(mine!==run)return;
+        // the server reports a time-out as a normal answer with a remark
+        if(json.remark&&!json.elements.length)throw new Error("remark");
+        busy=false;limit=20;data={list:parse(json,lat,lon),at:Date.now(),lat,lon,accuracy,rough:accuracy>200};render();morePhotos(data.list,mine);return;
+      }catch{
+        if(mine!==run)return;
+        if(attempt>=2)return fail("Service de cartes indisponible. Réessaie avec ↻.");
+        $("status").textContent="Nouvel essai…";await new Promise(f=>setTimeout(f,2500));if(mine!==run)return;
+      }finally{clearTimeout(timer)}
+    }
+  },err=>{if(mine===run)fail(err.code===1?"Position refusée (voir Réglages > Service de localisation).":"Position introuvable. Réessaie.")},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
+let typing;
+$("q").oninput=e=>{clearTimeout(typing);typing=setTimeout(()=>{query=norm(e.target.value.trim());limit=20;render()},150)};
 $("go").onclick=()=>{scrollTo({top:0,behavior:"smooth"});search()};
-$("q").oninput=e=>{query=norm(e.target.value.trim());limit=20;render()};
 $("allow").onclick=()=>{consent=true;$("gate").hidden=true;search()};
 $("later").onclick=()=>{$("gate").hidden=true};
-// leaving the page withdraws the yes and drops any search under way
-function leave(){consent=false;run++;busy=false;data=null;query="";filter="all";limit=20;shown.clear();$("q").value="";$("go").disabled=false;$("go").textContent="Lancer la recherche";$("status").textContent="Appuie sur le bouton pour chercher.";dropMap();render()}
+// leaving withdraws the yes and erases everything that came from the position
+function leave(){consent=false;run++;busy=false;data=null;query="";type=kind="all";openOnly=false;limit=20;view="list";opened.clear();clearTimeout(typing);$("q").value="";dropMap();render()}
 addEventListener("pagehide",leave);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)leave();else $("gate").hidden=false});
 addEventListener("pageshow",e=>{if(e.persisted)$("gate").hidden=false});
-try{localStorage.removeItem("pics")}catch{}
 render();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});if(data)$("go").textContent="Relancer la recherche";
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
