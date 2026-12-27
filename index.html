@@ -18,6 +18,7 @@ button{font:inherit;border:0;cursor:pointer;color:var(--ink)}
 button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
 .card{background:var(--card);border-radius:24px;padding:16px;margin-top:14px;box-shadow:0 1px 2px #0000000f,0 8px 24px #80085314;overflow:hidden;animation:in .35s ease both}
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
+.next{display:block;width:100%;margin-top:14px;min-height:48px;border-radius:99px;background:var(--soft);font-weight:600}
 #tools{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -16px;padding:calc(env(safe-area-inset-top) + 8px) 16px 2px}
 #q{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px;min-height:44px}
 .hero{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 12px;background:var(--soft)}
@@ -106,10 +107,10 @@ function parse(json,lat,lon){
   return json.elements.map(o=>{const t=o.tags||{},p=o.center||o;
     const key=(t.cuisine||"").split(";").map(s=>s.trim()).find(s=>C[s]);
     const web=t.website||t["contact:website"]||"";
-    return{id:o.type+o.id,name:t.name,key:key||"other",lat:p.lat,lon:p.lon,m:meters(lat,lon,p.lat,p.lon),
+    return{id:o.type+o.id,name:t.name,key:key||"other",fast:t.amenity==="fast_food",raw:(t.cuisine||"").split(";")[0].trim().replace(/_/g," ").replace(/^./,x=>x.toUpperCase()),lat:p.lat,lon:p.lon,m:meters(lat,lon,p.lat,p.lon),
       hours:t.opening_hours||"",photo:photoOf(t),phone:(t.phone||t["contact:phone"]||"").split(";")[0],web:/^https?:\/\//i.test(web)?web:""}})
   .filter(r=>r.name&&r.lat!=null).sort((a,b)=>a.m-b.m)
-  .filter(r=>{const k=r.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,60);
+  .filter(r=>{const k=r.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
 }
 
 const shown=new Set();
@@ -120,7 +121,7 @@ function card(r,rough){
   fav.onclick=()=>{favs[r.id]?delete favs[r.id]:favs[r.id]={...r,m:undefined};save("favs",favs);render()};
   top.append(el("h2",null,r.name),fav);
   if(r.photo){const h=img(r.photo.src,"Photo liée à "+r.name,"hero");h.onerror=()=>h.remove();a.append(h)}
-  a.append(top,el("p","meta",(c?c[0]:"Cuisine non précisée")+(rough?"":" · "+r.m+" m")));
+  a.append(top,el("p","meta",(r.fast?"Fast-food · ":"")+(label(r)||"Cuisine non précisée")+(rough?"":" · "+r.m+" m")));
   if(c){
     const names=c[2].split(", "),grid=el("div","dishes");
     c[3].forEach((title,i)=>{
@@ -129,7 +130,7 @@ function card(r,rough){
       const cap=el("figcaption",null,name);
       if(p){const l=el("a",null,"Crédit photo");l.href=p.page;l.target="_blank";l.rel="noopener";cap.append(l)}
       f.append(cap);grid.append(f)});
-    a.append(el("p","price","≈ "+c[1]+" par personne"),el("p","label","Plats typiques de cette cuisine (illustrations)"),grid);
+    a.append(el("p","price","≈ "+price(r)+" par personne"),el("p","label","Plats typiques de cette cuisine (illustrations)"),grid);
   }
   if(r.hours)a.append(el("p","meta","Horaires (OSM) : "+r.hours));
   const go=el("div","go");
@@ -145,24 +146,29 @@ function card(r,rough){
   a.append(more);return a;
 }
 
+function moreButton(n){const b=el("button","next","Voir plus ("+n+")");b.type="button";b.onclick=()=>{limit+=20;render()};return b}
 function empty(text){const e=el("div","empty");e.append(el("div",null,"🍽️"),el("p",null,text));return e}
 
+let limit=20;
+const label=r=>C[r.key]?C[r.key][0]:(r.raw||"");
+const price=r=>r.fast&&r.key!=="kebab"?(r.key==="other"?"":"8–15 €"):(C[r.key]?C[r.key][1]:"");
 const norm=t=>t.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 function render(){
   segment("radius",[[400,"400 m"],[700,"700 m"],[1500,"1,5 km"]],radius,v=>{radius=v;save("radius",v);render();if(data)search()});
-  segment("sort",[["near","Plus proches"],["cheap","Moins chers"],["fav","Favoris ★"]],sort,v=>{sort=v;render()});
+  segment("sort",[["near","Plus proches"],["cheap","Prix estimé ↑"],["fav","Favoris ★"]],sort,v=>{sort=v;limit=20;render()});
   if(busy)return;
-  if(!data){const f=sort==="fav"?Object.values(favs).filter(r=>r&&r.name&&(!query||norm(r.name+" "+(C[r.key]?C[r.key][0]:"")).includes(query))):[];$("chips").replaceChildren();$("list").replaceChildren(...(f.length?f.map(r=>card(r,true)):[empty(sort==="fav"?"Aucun favori pour l’instant.":"Les restaurants autour de toi apparaîtront ici.")]));return}
+  if(!data){const f=sort==="fav"?Object.values(favs).filter(r=>r&&r.name&&(!query||norm(r.name+" "+label(r)).includes(query))):[];$("chips").replaceChildren();$("list").replaceChildren(...(f.length?f.map(r=>card(r,true)):[empty(sort==="fav"?"Aucun favori pour l’instant.":"Les restaurants autour de toi apparaîtront ici.")]));return}
   const keys=[...new Set(data.list.map(r=>r.key).filter(k=>C[k]))];
-  if(filter!=="all"&&!keys.includes(filter))filter="all";
-  segment("chips",[["all","Tout"],...keys.map(k=>[k,C[k][0]])],filter,v=>{filter=v;render()});
-  const low=r=>C[r.key]?parseInt(C[r.key][1]):999;
-  let list=data.list.filter(r=>filter==="all"||r.key===filter);
-  if(sort==="fav")list=Object.values(favs).filter(r=>r&&r.name&&(filter==="all"||r.key===filter)).map(r=>data.list.find(x=>x.id===r.id)||{...r,m:null});
-  if(query)list=list.filter(r=>norm(r.name+" "+(C[r.key]?C[r.key][0]:"")).includes(query));
+  if(filter!=="all"&&filter!=="fast"&&!keys.includes(filter))filter="all";
+  segment("chips",[["all","Tout"],["fast","Fast-food"],...keys.map(k=>[k,C[k][0]])],filter,v=>{filter=v;limit=20;render()});
+  const low=r=>parseInt(price(r))||999;
+  const match=r=>filter==="all"||(filter==="fast"?r.fast:r.key===filter);
+  let list=data.list.filter(match);
+  if(sort==="fav")list=Object.values(favs).filter(r=>r&&r.name&&match(r)).map(r=>data.list.find(x=>x.id===r.id)||{...r,m:null});
+  if(query)list=list.filter(r=>norm(r.name+" "+label(r)).includes(query));
   if(sort==="cheap")list=[...list].sort((a,b)=>low(a)-low(b)||a.m-b.m);
-  $("status").textContent=list.length+" restaurant"+(list.length>1?"s":"")+" · recherche de "+new Date(data.at).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(data.rough?" · position imprécise : distances masquées":"");
-  $("list").replaceChildren(...(list.length?list.map(r=>card(r,data.rough||r.m==null)):[empty(sort==="fav"?"Aucun favori pour l’instant. Touche ☆ sur un restaurant.":"Aucun restaurant trouvé. Élargis le rayon.")]));
+  $("status").textContent=list.length+" adresse"+(list.length>1?"s":"")+" · recherche de "+new Date(data.at).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(data.rough?" · position imprécise : distances masquées":"");
+  $("list").replaceChildren(...(list.length?[...list.slice(0,limit).map(r=>card(r,data.rough||r.m==null)),...(list.length>limit?[moreButton(list.length-limit)]:[])]:[empty(sort==="fav"?"Aucun favori pour l’instant. Touche ☆ sur un restaurant.":"Aucun restaurant trouvé. Élargis le rayon.")]));
 }
 
 let run=0;
@@ -178,22 +184,22 @@ function search(){
     say("Recherche des restaurants…");busy=true;$("list").replaceChildren(el("div","sk"),el("div","sk"),el("div","sk"));
     const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),25000);
     try{
-      const q=`[out:json][timeout:20];nwr[amenity=restaurant][name](around:${radius},${lat},${lon});out center 1500;`;
+      const q=`[out:json][timeout:20];nwr[amenity~"^(restaurant|fast_food)$"][name](around:${radius},${lat},${lon});out center;`;
       const res=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:q}),signal:stop.signal});
       if(!res.ok)throw new Error(res.status);
       const json=await res.json();
       if(mine!==run)return;
-      busy=false;data={list:parse(json,lat,lon),at:Date.now(),rough:accuracy>200};render();
+      busy=false;limit=20;data={list:parse(json,lat,lon),at:Date.now(),rough:accuracy>200};render();
     }catch{if(mine===run){busy=false;render();say("Le service de cartes n’a pas répondu. Réessaie dans un instant.")}}
     finally{clearTimeout(timer);if(mine===run)done()}
   },err=>{if(mine!==run)return;done();say(err.code===1?"Position refusée. Autorise-la dans Réglages > Confidentialité > Service de localisation.":"Position introuvable. Réessaie près d’une fenêtre.")},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
 $("go").onclick=()=>{scrollTo({top:0,behavior:"smooth"});search()};
-$("q").oninput=e=>{query=norm(e.target.value.trim());render()};
+$("q").oninput=e=>{query=norm(e.target.value.trim());limit=20;render()};
 $("allow").onclick=()=>{consent=true;$("gate").hidden=true;search()};
 $("later").onclick=()=>{$("gate").hidden=true};
 // leaving the page withdraws the yes and drops any search under way
-function leave(){consent=false;run++;busy=false;$("go").disabled=false;$("go").textContent=data?"Relancer la recherche":"Lancer la recherche";if(!data)$("status").textContent="Appuie sur le bouton pour chercher.";render()}
+function leave(){consent=false;run++;busy=false;data=null;query="";filter="all";limit=20;shown.clear();$("q").value="";$("go").disabled=false;$("go").textContent="Lancer la recherche";$("status").textContent="Appuie sur le bouton pour chercher.";render()}
 addEventListener("pagehide",leave);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)leave();else $("gate").hidden=false});
 addEventListener("pageshow",e=>{if(e.persisted)$("gate").hidden=false});
