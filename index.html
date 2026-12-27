@@ -31,7 +31,7 @@ header div{flex:1}h1{font:700 30px/1.1 BS,B,sans-serif}#status{font-size:14px}
 #opts .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 select.chip{appearance:auto;background:var(--bg);font-size:16px}
 .card{padding:14px 0 4px;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 140px}
-.hero{display:block;width:100%;height:160px;object-fit:cover;border-radius:6px;margin-bottom:12px;background:var(--field)}
+.thumb{width:72px;height:72px;flex:none;object-fit:cover;border-radius:8px;background:var(--field);margin:0 4px 6px 0}
 .top{display:flex;gap:8px}.top h2{flex:1;font:700 21px/1.15 BS,B,sans-serif;overflow-wrap:anywhere}
 .fav{width:44px;height:44px;margin:-11px 0;flex:none;color:var(--mute);display:flex;align-items:center;justify-content:center}
 .fav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.fav[aria-pressed=true]{color:var(--accent)}.fav[aria-pressed=true] svg{fill:currentColor}
@@ -179,9 +179,9 @@ const place=r=>"https://www.google.com/maps/search/?api=1&query="+encodeURICompo
 
 function card(r){
   const far=!data||data.rough||r.m==null,a=el("article","card"),top=el("div","top");
-  if(r.photo){const h=img(r.photo.src,"Photo de "+r.name,"hero");h.onerror=()=>h.remove();a.append(h)}
   const fav=el("button","fav");fav.innerHTML=STAR;fav.type="button";fav.setAttribute("aria-label","Favori "+r.name);fav.setAttribute("aria-pressed",!!favs[r.id]);
   fav.onclick=()=>{if(favs[r.id])delete favs[r.id];else favs[r.id]={...r,m:null};save("favs",favs);if(view==="fav")render();else{fav.setAttribute("aria-pressed",!!favs[r.id])}};
+  if(r.photo){const h=img(r.photo.src,"Photo de "+r.name,"thumb");h.onerror=()=>h.remove();top.append(h)}
   top.append(el("h2",null,r.name),fav);a.append(top,el("p","meta",facts(r,far)+(!far&&r.m>=400?", "+Math.round(r.m*1.3/80)+" min à pied":"")));
   const tags=el("div","tags"),tag=(t,c)=>tags.append(el("span","tag"+(c?" "+c:""),t)),o=openState(r.hours);
   if(o!==null)tag([o?"Ouvert":"Fermé",nextChange(r.hours)].filter(Boolean).join(", "),o?"ok":"no");
