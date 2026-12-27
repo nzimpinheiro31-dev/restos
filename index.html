@@ -44,6 +44,12 @@ button:active,.go a:active{transform:scale(.97)}button,.go a{transition:transfor
 #bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 35%)}
 #go{display:block;width:100%;max-width:608px;margin:auto;background:var(--accent);color:var(--bg);font-weight:700;font-size:17px;border-radius:99px;min-height:54px}
 #go:disabled{opacity:.6}
+#gate{position:fixed;inset:0;z-index:9;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
+#gate[hidden]{display:none}
+#gate div{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:520px}
+#gate h2{font-size:21px;margin-bottom:6px}#gate p{color:var(--mute);font-size:14px;margin-bottom:16px}
+#gate button{display:block;width:100%;min-height:50px;border-radius:99px;font-weight:600}
+#allow{background:var(--accent);color:var(--bg)}#later{background:none}
 footer{color:var(--mute);font-size:12px;margin-top:20px}
 </style></head><body>
 <h1>Restos autour</h1>
@@ -54,6 +60,10 @@ footer{color:var(--mute);font-size:12px;margin-top:20px}
 <div class="chips" id="chips"></div></div>
 <main id="list"></main>
 <footer>Données © contributeurs OpenStreetMap. Temps, prix et plats sont indicatifs : ils dépendent de la distance ou du type de cuisine, pas de la carte du restaurant. Les photos de plats sont des illustrations (Wikipédia / Wikimedia Commons, auteur et licence sur la page de chaque photo).</footer>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gt"><div>
+<h2 id="gt">Utiliser ta position ?</h2>
+<p>Elle sert uniquement à chercher les restaurants autour de toi, pour cette visite. Elle est envoyée au service de cartes OpenStreetMap (Overpass) et n’est pas enregistrée par l’application.</p>
+<button id="allow" type="button">Autoriser pour cette visite</button><button id="later" type="button">Pas maintenant</button></div></div>
 <div id="bar"><button id="go">Lancer la recherche</button></div>
 <script>
 // cuisine: label, typical price per person, typical dishes
@@ -61,7 +71,8 @@ const C={french:["Français","20–40 €","Bœuf bourguignon, confit de canard"
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let data=load("data",null),favs=load("favs",{}),radius=load("radius",700),sort="near",filter="all",query="",busy=false;
+try{localStorage.removeItem("data")}catch{}
+let consent=false,data=null,favs=load("favs",{}),radius=load("radius",700),sort="near",filter="all",query="",busy=false;
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function meters(a,b,c,d){const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.round(Math.hypot(x,y)*6371000)}
@@ -106,7 +117,7 @@ function card(r,rough){
   const c=C[r.key],a=el("article","card"),top=el("div","top");
   if(shown.has(r.id))a.style.animation="none";shown.add(r.id);
   const fav=el("button","fav",favs[r.id]?"★":"☆");fav.type="button";fav.setAttribute("aria-label","Favori "+r.name);fav.setAttribute("aria-pressed",!!favs[r.id]);fav.style.background="none";fav.style.color="var(--accent)";
-  fav.onclick=()=>{favs[r.id]?delete favs[r.id]:favs[r.id]=r;save("favs",favs);render()};
+  fav.onclick=()=>{favs[r.id]?delete favs[r.id]:favs[r.id]={...r,m:undefined};save("favs",favs);render()};
   top.append(el("h2",null,r.name),fav);
   if(r.photo){const h=img(r.photo.src,"Photo liée à "+r.name,"hero");h.onerror=()=>h.remove();a.append(h)}
   a.append(top,el("p","meta",(c?c[0]:"Cuisine non précisée")+(rough?"":" · "+r.m+" m")));
@@ -141,21 +152,22 @@ function render(){
   segment("radius",[[400,"400 m"],[700,"700 m"],[1500,"1,5 km"]],radius,v=>{radius=v;save("radius",v);render();if(data)search()});
   segment("sort",[["near","Plus proches"],["cheap","Moins chers"],["fav","Favoris ★"]],sort,v=>{sort=v;render()});
   if(busy)return;
-  if(!data){$("chips").replaceChildren();$("list").replaceChildren(empty("Les restaurants autour de toi apparaîtront ici."));return}
+  if(!data){const f=sort==="fav"?Object.values(favs).filter(r=>r&&r.name&&(!query||norm(r.name+" "+(C[r.key]?C[r.key][0]:"")).includes(query))):[];$("chips").replaceChildren();$("list").replaceChildren(...(f.length?f.map(r=>card(r,true)):[empty(sort==="fav"?"Aucun favori pour l’instant.":"Les restaurants autour de toi apparaîtront ici.")]));return}
   const keys=[...new Set(data.list.map(r=>r.key).filter(k=>C[k]))];
   if(filter!=="all"&&!keys.includes(filter))filter="all";
   segment("chips",[["all","Tout"],...keys.map(k=>[k,C[k][0]])],filter,v=>{filter=v;render()});
   const low=r=>C[r.key]?parseInt(C[r.key][1]):999;
   let list=data.list.filter(r=>filter==="all"||r.key===filter);
-  if(sort==="fav")list=Object.values(favs).filter(r=>r&&r.name&&(filter==="all"||r.key===filter));
+  if(sort==="fav")list=Object.values(favs).filter(r=>r&&r.name&&(filter==="all"||r.key===filter)).map(r=>data.list.find(x=>x.id===r.id)||{...r,m:null});
   if(query)list=list.filter(r=>norm(r.name+" "+(C[r.key]?C[r.key][0]:"")).includes(query));
   if(sort==="cheap")list=[...list].sort((a,b)=>low(a)-low(b)||a.m-b.m);
   $("status").textContent=list.length+" restaurant"+(list.length>1?"s":"")+" · recherche de "+new Date(data.at).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(data.rough?" · position imprécise : distances masquées":"");
-  $("list").replaceChildren(...(list.length?list.map(r=>card(r,data.rough||(sort==="fav"&&!data.list.some(x=>x.id===r.id)))):[empty(sort==="fav"?"Aucun favori pour l’instant. Touche ☆ sur un restaurant.":"Aucun restaurant trouvé. Élargis le rayon.")]));
+  $("list").replaceChildren(...(list.length?list.map(r=>card(r,data.rough||r.m==null)):[empty(sort==="fav"?"Aucun favori pour l’instant. Touche ☆ sur un restaurant.":"Aucun restaurant trouvé. Élargis le rayon.")]));
 }
 
 let run=0;
 function search(){
+  if(!consent){$("gate").hidden=false;return}
   const mine=++run,btn=$("go"),say=t=>$("status").textContent=t;
   const done=()=>{btn.disabled=false;btn.textContent=data?"Relancer la recherche":"Lancer la recherche"};
   if(!navigator.geolocation)return say("Ce navigateur ne donne pas la position.");
@@ -171,13 +183,20 @@ function search(){
       if(!res.ok)throw new Error(res.status);
       const json=await res.json();
       if(mine!==run)return;
-      busy=false;data={list:parse(json,lat,lon),at:Date.now(),rough:accuracy>200};save("data",data);render();
+      busy=false;data={list:parse(json,lat,lon),at:Date.now(),rough:accuracy>200};render();
     }catch{if(mine===run){busy=false;render();say("Le service de cartes n’a pas répondu. Réessaie dans un instant.")}}
     finally{clearTimeout(timer);if(mine===run)done()}
-  },err=>{if(mine!==run)return;done();say(err.code===1?"Position refusée. Autorise-la dans Réglages > Confidentialité > Service de localisation.":"Position introuvable. Réessaie près d’une fenêtre.")},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  },err=>{if(mine!==run)return;done();say(err.code===1?"Position refusée. Autorise-la dans Réglages > Confidentialité > Service de localisation.":"Position introuvable. Réessaie près d’une fenêtre.")},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
 $("go").onclick=()=>{scrollTo({top:0,behavior:"smooth"});search()};
 $("q").oninput=e=>{query=norm(e.target.value.trim());render()};
+$("allow").onclick=()=>{consent=true;$("gate").hidden=true;search()};
+$("later").onclick=()=>{$("gate").hidden=true};
+// leaving the page withdraws the yes and drops any search under way
+function leave(){consent=false;run++;busy=false;$("go").disabled=false;$("go").textContent=data?"Relancer la recherche":"Lancer la recherche";if(!data)$("status").textContent="Appuie sur le bouton pour chercher.";render()}
+addEventListener("pagehide",leave);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)leave();else $("gate").hidden=false});
+addEventListener("pageshow",e=>{if(e.persisted)$("gate").hidden=false});
 render();loadPics();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});if(data)$("go").textContent="Relancer la recherche";
 </script></body></html>
