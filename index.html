@@ -7,11 +7,15 @@
 <link rel="stylesheet" href="leaflet.css">
 <title>Restos autour</title>
 <style>
+@font-face{font-family:FG;font-weight:400;font-display:swap;src:url(fonts/familjen-grotesk-latin-ext-400-normal.woff2) format("woff2")}
+@font-face{font-family:FG;font-weight:400;font-display:swap;src:url(fonts/familjen-grotesk-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:FG;font-weight:700;font-display:swap;src:url(fonts/familjen-grotesk-latin-ext-700-normal.woff2) format("woff2")}
+@font-face{font-family:FG;font-weight:700;font-display:swap;src:url(fonts/familjen-grotesk-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0152-0153,U+2000-206F,U+20AC}
 :root{--bg:#F5F6F6;--card:#fff;--ink:#1C2224;--mute:#596467;--accent:#00665A;--on:#fff;--line:#E1E5E5;--ok:#0F7040;--no:#B02A1F;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#111516;--card:#1B2123;--ink:#EEF2F2;--mute:#A5B0B2;--accent:#5FD3BF;--on:#00211C;--line:#2F383A;--ok:#7FD9A6;--no:#FFA096}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;max-width:640px;margin:auto;padding:0 16px calc(env(safe-area-inset-bottom) + 84px)}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 FG,-apple-system,system-ui,sans-serif;max-width:640px;margin:auto;padding:0 16px calc(env(safe-area-inset-bottom) + 84px)}
 button,input,select{font:inherit;color:var(--ink)}button{border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
 button:active,.act:active{opacity:.6}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 0 6px}header div{flex:1}
@@ -51,7 +55,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .more.open{animation:in .22s ease}.card.pick{animation:pick .45s ease}@keyframes pick{from{transform:scale(.92);opacity:0}60%{transform:scale(1.02)}}
 #map{height:calc(100dvh - 275px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:280px;margin:4px -16px 0;position:relative;z-index:0;background:var(--line);scroll-margin-top:130px}
 .leaflet-tooltip.name{color:#1C2224;padding:4px 8px;line-height:1.2;max-width:150px;border-radius:8px}.name b,.name span{display:block;max-width:134px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.name b{font-size:14px}.name span{font-size:12px;color:#596467}
-.leaflet-popup-content{color:#1C2224;font:14px/1.4 -apple-system,system-ui,sans-serif}.leaflet-popup-content b{display:block;font-size:16px}.leaflet-popup-content a{display:inline-block;margin:8px 14px 0 0;color:#00665A;font-weight:600}
+.leaflet-popup-content{color:#1C2224;font:14px/1.4 FG,-apple-system,system-ui,sans-serif}.leaflet-popup-content b{display:block;font-size:16px}.leaflet-popup-content a{display:inline-block;margin:8px 14px 0 0;color:#00665A;font-weight:600}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:4px 12px env(safe-area-inset-bottom)}
 nav button{flex:1;max-width:200px;min-height:56px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button[aria-current=page]{color:var(--accent);font-weight:700}
@@ -59,6 +63,13 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
 #gate{position:fixed;inset:0;z-index:9;background:#0009;display:flex;align-items:flex-end;justify-content:center}
 #gate div{background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px calc(env(safe-area-inset-bottom) + 12px);width:100%;max-width:640px;animation:up .25s ease}@keyframes up{from{transform:translateY(100%)}}
 #gate h2{font-size:22px;margin-bottom:8px}#gate p{color:var(--mute);font-size:15px}#later{display:block;width:100%;min-height:48px;font-weight:600;color:var(--accent)}
+h1{font-size:30px;letter-spacing:-.5px;line-height:1.1}
+#q{border-radius:10px;box-shadow:none}.chip,.big,.act{border-radius:8px}
+.card{background:none;box-shadow:none;border-radius:0;margin:0;padding:18px 0 16px;border-bottom:1px solid var(--line)}
+.hero{width:100%;margin:0 0 12px;border-radius:10px}
+.card.lead .top h2{font-size:28px;line-height:1.1}.card.lead .hero{aspect-ratio:4/3}
+.act{flex:none;padding:0 20px;border-color:var(--line);color:var(--ink)}.act.main{border-color:var(--accent);color:var(--on)}
+.next{background:none;border:0;text-align:left;min-height:44px;margin:4px 0 0;text-decoration:underline;text-underline-offset:4px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><div><h1>Restos autour</h1><p id="status" role="status"></p></div><button id="go" type="button" ><span>Actualiser</span></button></header>
@@ -242,6 +253,8 @@ function render(){
   controls();
   const go=$("go");go.firstChild.textContent=busy?"Annuler":"Actualiser";
   const list=results(),out=$("list");
+  const far=radius<1000?radius+" m":String(radius/1000).replace(".",",")+" km",open=data?data.list.filter(r=>openState(r.hours)===true).length:0;
+  document.querySelector("h1").textContent=!data||busy||!data.list.length?"Restos autour":open?open+(open>1?" ouverts":" ouvert")+" à moins de "+far:data.list.length+(data.list.length>1?" adresses":" adresse")+" à moins de "+far;
   $("map").hidden=!(view==="map"&&data&&!busy);out.hidden=!$("map").hidden;
   if(!busy)$("status").textContent=view==="fav"?list.length+" favori"+(list.length>1?"s":""):data?list.length+" adresse"+(list.length>1?"s":"")+", actualisé à "+new Date(data.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+(data.partial?", liste partielle":"")+(data.rough?", position imprécise":""):"";
   if(!$("map").hidden){drawMap(list);return}
@@ -251,6 +264,7 @@ function render(){
   if(!data.list.length)return out.replaceChildren(radius<3000?empty("Aucune adresse connue dans ce rayon.","Chercher jusqu’à 3 km",()=>{radius=3000;save("radius",radius);search()}):empty("Aucune adresse connue à 3 km."));
   if(!list.length)return out.replaceChildren(empty(openOnly?"Rien d’ouvert avec des horaires connus. Retire le filtre pour tout voir.":"Aucun résultat avec ces filtres.","Réinitialiser les filtres",()=>{type=kind="all";openOnly=false;query="";$("q").value="";render()}));
   const cards=list.slice(0,limit).map(card);
+  if(cards[0]&&view==="list")cards[0].classList.add("lead");
   if(fresh)cards.slice(0,6).forEach((c,i)=>{c.classList.add("in");c.style.animationDelay=i*60+"ms"});
   if(picked&&list.includes(picked)){const h=el("p","head","Au hasard"),c=card(picked);c.classList.add("pick");cards.unshift(h,c,el("p","head","Tous les résultats"))}
   if(list.length>1){const b=el("button","big next",picked?"Un autre au hasard":"Choisir pour moi");b.type="button";b.onclick=()=>{
