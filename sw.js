@@ -1,6 +1,6 @@
 // network first so updates arrive, cached copy when offline
-const CACHE="restos-v4";
-self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(["./","manifest.json","icon.png"])))});
+const CACHE="restos-v5";
+self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(["./","manifest.json","icon.png","leaflet.js","leaflet.css"])))});
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch",e=>{
   if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;
