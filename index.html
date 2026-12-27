@@ -60,10 +60,10 @@ footer{color:var(--mute);font-size:13px;margin-top:24px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><div><h1>Restos autour</h1><p id="status" role="status"></p></div><button id="go" type="button" ><span>Actualiser</span></button></header>
-<div id="tools"><input id="q" type="search" placeholder="Nom, cuisine, plat…" aria-label="Chercher un nom, une cuisine ou un plat" enterkeyhint="search">
+<div id="tools"><input id="q" type="search" placeholder="Nom ou cuisine…" aria-label="Chercher un nom ou une cuisine" enterkeyhint="search">
 <div class="row" id="opts"></div><div class="row" id="chips"></div></div>
 <div id="map" hidden></div><main id="list"></main>
-<footer>Infos tirées d’OpenStreetMap : il en manque parfois, et certains horaires sont périmés, surtout les jours fériés. Les prix et les plats sont indicatifs, d’après le type de cuisine.</footer>
+<footer>Infos tirées d’OpenStreetMap : il en manque parfois, et certains horaires sont périmés, surtout les jours fériés. Les prix sont indicatifs, d’après le type de cuisine.</footer>
 <nav aria-label="Vues" id="nav"></nav>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gt"><div>
 <h2 id="gt">Utiliser ta position ?</h2>
@@ -163,6 +163,7 @@ function parse(json,lat,lon){
     return{id:o.type+o.id,name:t.name||t.brand,type:t.amenity,key,raw:OTHER[first]||first.replace(/_/g," ").replace(/^./,x=>x.toUpperCase()),
       lat:p.lat,lon:p.lon,m:meters(lat,lon,p.lat,p.lon),hours:t.opening_hours||"",
       phone:(t.phone||t["contact:phone"]||"").split(/[;,]| \/ /)[0].trim(),web:/^https?:\/\//i.test(web)?web:"",
+      menu:[t["website:menu"],t["contact:menu"],t["menu:url"],t.menu].find(v=>/^https?:\/\//i.test(v||""))||"",
       street:[t["addr:housenumber"],t["addr:street"]].filter(Boolean).join(" "),city:t["addr:city"]||"",
       veg:/^(yes|only)$/.test(t["diet:vegetarian"]||""),terrace:t.outdoor_seating==="yes",takeaway:/^(yes|only)$/.test(t.takeaway||""),
       photo:photoOf(t),wd:/^Q\d+$/.test(t.wikidata||"")?t.wikidata:"",cat:/^Category:/.test(t.wikimedia_commons||"")?t.wikimedia_commons:""}
@@ -194,8 +195,7 @@ function card(r){
   if(r.hours)box.append(el("p",null,"Horaires : "+frHours(r.hours).replace(/,(?=\S)/g,", ")));
   const extra=[r.veg&&"options végétariennes",r.terrace&&"terrasse",r.takeaway&&"à emporter"].filter(Boolean).join(", ");
   if(extra)box.append(el("p",null,extra.replace(/^./,x=>x.toUpperCase())));
-  if(C[r.key]&&typeOf(r)!=="cafe")box.append(el("p",null,"Plats courants de ce type de cuisine : "+C[r.key][2]));
-  const links=el("div","links");links.append(link(place(r),"Photos et avis"),link(directions(r,"transit"),"En bus ou tram"));box.append(links);
+  const links=el("div","links");if(r.menu)links.append(link(r.menu,"Voir sa carte"));links.append(link(place(r),"Photos et avis"),link(directions(r,"transit"),"En bus ou tram"));box.append(links);
   if(!far)links.append(link(directions(r,"driving"),r.m>600?"En voiture, environ "+Math.max(1,Math.round(r.m*1.4/250))+" min":"En voiture"));
   if(r.phone)links.append(link("tel:"+r.phone.replace(/[^+\d]/g,""),"Appeler"));
   if(r.web)links.append(link(r.web,"Site"));
@@ -222,7 +222,7 @@ function controls(){
   fill("chips",[...types.map(([v,t])=>chip(t,type===v&&(v!=="all"||kind==="all"),()=>{type=v;if(v==="all")kind="all"})),...kinds.map(k=>chip(C[k][0],kind===k,()=>kind=kind===k?"all":k))]);
 }
 const inType=(r,t)=>t==="all"||(t==="bar"?["bar","pub","biergarten"].includes(typeOf(r)):t==="restaurant"?["restaurant","food_court"].includes(typeOf(r)):typeOf(r)===t);
-const matches=r=>!query||norm([r.name,label(r),TYPES[typeOf(r)],r.street,C[r.key]?C[r.key][2]:""].join(" ")).includes(query);
+const matches=r=>!query||norm([r.name,label(r),TYPES[typeOf(r)],r.street].join(" ")).includes(query);
 function results(){
   if(view==="fav")return Object.values(favs).filter(r=>r&&r.name&&matches(r)).map(r=>data?.list.find(x=>x.id===r.id)||{...r,m:null});
   let list=(data?data.list:[]).filter(r=>inType(r,type)&&(kind==="all"||r.key===kind)&&matches(r)&&(!openOnly||openState(r.hours)===true));
@@ -268,7 +268,6 @@ function drawMap(list){
   if(key!==fitted){fitted=key;map.fitBounds(points,{padding:[28,28],maxZoom:17})}
   shown=list;drawLabels();
 }
-const dishes=r=>C[r.key]&&typeOf(r)!=="cafe"?C[r.key][2]:"";
 // name and cuisine next to each pin; a label that would cover another waits for a zoom
 function drawLabels(){
   if(!map||!tips||$("map").hidden)return;
@@ -278,7 +277,7 @@ function drawLabels(){
     if(taken.length>=40)break;
     const p=map.latLngToContainerPoint([r.lat,r.lon]);
     if(p.x<0||p.y<0||p.x>size.x||p.y>size.y)continue;
-    const box=el("div"),sub=dishes(r).split(",")[0]||label(r)||TYPES[typeOf(r)];
+    const box=el("div"),sub=label(r)||TYPES[typeOf(r)];
     box.append(el("b",null,r.name),el("span",null,sub));
     const w=Math.min(150,Math.max(r.name.length*8,sub.length*6.5)+16),left=p.x+14+w>size.x,x=left?p.x-14-w:p.x+14,y=p.y-19;
     if(taken.some(t=>x<t.x+t.w+4&&t.x<x+w+4&&y<t.y+40&&t.y<y+40))continue;
@@ -293,7 +292,6 @@ function popup(r){
   d.append(el("b",null,r.name),el("div",null,facts(r,data.rough||r.m==null)));
   const line=[o===null?"":o?"Ouvert":"Fermé",o===null?"":nextChange(r.hours),price(r)&&"souvent "+price(r)].filter(Boolean).join(", ");
   if(line)d.append(el("div",null,line));
-  if(dishes(r))d.append(el("div",null,"Plats courants : "+dishes(r)));
   d.append(link(directions(r,"walking"),"Itinéraire"),link(place(r),"Photos et avis"));return d;
 }
 function dropMap(){if(map){map.remove();map=pins=tips=null}shown=[];fitted="";$("map").textContent=""}
