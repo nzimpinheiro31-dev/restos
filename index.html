@@ -9,14 +9,29 @@
 :root{--bg:#FFF6FA;--card:#fff;--ink:#331022;--mute:#7A5668;--accent:#800A53;--soft:#FFE3F0;--line:#F3D5E3;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#1B0C13;--card:#2A141F;--ink:#FFEAF3;--mute:#C9A3B5;--accent:#FFA6D0;--soft:#45202F;--line:#46232F}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 100px);max-width:640px;margin:auto}
-h1{font-size:32px;letter-spacing:-.5px}#status{color:var(--mute);font-size:14px;margin:2px 0 14px}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 100px);max-width:640px;margin:auto}
+h1{font-size:34px;letter-spacing:-.8px;line-height:1.1}#status{color:var(--mute);font-size:14px;margin:2px 0 14px}
 .seg,.chips{display:flex;gap:8px;margin-bottom:10px}.chips{overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}
 button{font:inherit;border:0;cursor:pointer;color:var(--ink)}
 .seg button,.chips button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 14px;white-space:nowrap;font-size:14px;min-height:40px}
 .seg button{flex:1}
 button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px}
+.card{background:var(--card);border-radius:24px;padding:16px;margin-top:14px;box-shadow:0 1px 2px #0000000f,0 8px 24px #80085314;overflow:hidden;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+#tools{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -16px;padding:calc(env(safe-area-inset-top) + 8px) 16px 2px}
+#q{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px;min-height:44px}
+.hero{display:block;width:calc(100% + 32px);height:170px;object-fit:cover;margin:-16px -16px 12px;background:var(--soft)}
+.dishes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dishes figure{margin:0;background:var(--soft);border-radius:16px;overflow:hidden}
+.dishes img,.ph{display:block;width:100%;height:96px;object-fit:cover}
+.ph{font-size:34px;text-align:center;line-height:96px}
+.dishes figcaption{font-size:13px;padding:6px 8px;line-height:1.25}
+.dishes figcaption a{color:var(--mute);font-size:11px;display:block}
+.label{font-size:12px;color:var(--mute);margin-top:10px}
+.sk{height:190px;border-radius:24px;margin-top:14px;background:linear-gradient(100deg,var(--card) 30%,var(--soft) 50%,var(--card) 70%) 0 0/300% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-300% 0}}
+button:active,.go a:active{transform:scale(.97)}button,.go a{transition:transform .1s,background-color .2s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .top{display:flex;gap:10px;align-items:flex-start}.top h2{font-size:19px;flex:1;overflow-wrap:anywhere}
 .fav{background:none;font-size:24px;line-height:1;width:44px;height:44px;margin:-10px -10px 0 0;color:var(--accent)}
 .meta{color:var(--mute);font-size:14px}.price{font-weight:700;color:var(--accent);margin-top:6px}
@@ -35,20 +50,44 @@ footer{color:var(--mute);font-size:12px;margin-top:20px}
 <p id="status" role="status">Appuie sur le bouton pour chercher.</p>
 <div class="seg" id="radius" aria-label="Rayon"></div>
 <div class="seg" id="sort" aria-label="Tri"></div>
-<div class="chips" id="chips"></div>
+<div id="tools"><input id="q" type="search" placeholder="Nom ou cuisine…" aria-label="Filtrer par nom ou cuisine" enterkeyhint="search">
+<div class="chips" id="chips"></div></div>
 <main id="list"></main>
-<footer>Données © contributeurs OpenStreetMap. Temps, prix et plats sont indicatifs : les prix et plats dépendent du type de cuisine, pas de la carte du restaurant.</footer>
+<footer>Données © contributeurs OpenStreetMap. Temps, prix et plats sont indicatifs : ils dépendent de la distance ou du type de cuisine, pas de la carte du restaurant. Les photos de plats sont des illustrations (Wikipédia / Wikimedia Commons, auteur et licence sur la page de chaque photo).</footer>
 <div id="bar"><button id="go">Lancer la recherche</button></div>
 <script>
 // cuisine: label, typical price per person, typical dishes
-const C={french:["Français","20–40 €","Bœuf bourguignon, confit de canard"],italian:["Italien","18–35 €","Pâtes fraîches, tiramisu"],pizza:["Pizza","12–22 €","Margherita, calzone"],japanese:["Japonais","18–35 €","Ramen, yakitori"],sushi:["Sushi","20–40 €","Maki, sashimi"],chinese:["Chinois","14–25 €","Raviolis, canard laqué"],indian:["Indien","15–28 €","Poulet tikka masala, naan"],thai:["Thaï","16–28 €","Pad thaï, curry vert"],vietnamese:["Vietnamien","12–22 €","Phở, bò bún"],korean:["Coréen","16–30 €","Bibimbap, barbecue"],lebanese:["Libanais","14–28 €","Mezzé, chawarma"],burger:["Burger","12–22 €","Cheeseburger, frites"],kebab:["Kebab","8–14 €","Sandwich kebab, assiette"],mexican:["Mexicain","15–28 €","Tacos, quesadillas"],portuguese:["Portugais","18–32 €","Bacalhau, pastel de nata"],spanish:["Espagnol","18–32 €","Tapas, paella"],greek:["Grec","15–28 €","Souvlaki, moussaka"],asian:["Asiatique","14–26 €","Nouilles sautées, raviolis"],seafood:["Poisson","25–50 €","Poisson du jour, fruits de mer"],steak_house:["Grill","25–50 €","Entrecôte, côte de bœuf"],vegetarian:["Végétarien","15–28 €","Bowl, plat du jour"],african:["Africain","15–28 €","Mafé, poulet yassa"],moroccan:["Marocain","18–32 €","Couscous, tajine"],turkish:["Turc","12–25 €","Grillades, pide"],crepe:["Crêpes","10–20 €","Galette complète, crêpe sucrée"]};
+const C={french:["Français","20–40 €","Bœuf bourguignon, confit de canard",["Bœuf bourguignon", "Confit de canard"]],italian:["Italien","18–35 €","Pâtes fraîches, tiramisu",["Pâtes alimentaires", "Tiramisu"]],pizza:["Pizza","12–22 €","Margherita, calzone",["Pizza Margherita", "Calzone"]],japanese:["Japonais","18–35 €","Ramen, yakitori",["Rāmen", "Yakitori"]],sushi:["Sushi","20–40 €","Maki, sashimi",["Maki", "Sashimi"]],chinese:["Chinois","14–25 €","Raviolis, canard laqué",["Jiaozi", "Canard laqué de Pékin"]],indian:["Indien","15–28 €","Poulet tikka masala, naan",["Poulet tikka masala", "Naan"]],thai:["Thaï","16–28 €","Pad thaï, curry vert",["Pad thaï", "Curry vert"]],vietnamese:["Vietnamien","12–22 €","Phở, bò bún",["Phở", "Bún bò Nam Bộ"]],korean:["Coréen","16–30 €","Bibimbap, barbecue",["Bibimbap", "Barbecue coréen"]],lebanese:["Libanais","14–28 €","Mezzé, chawarma",["Mezzé", "Chawarma"]],burger:["Burger","12–22 €","Cheeseburger, frites",["Cheeseburger", "Frite"]],kebab:["Kebab","8–14 €","Sandwich kebab, assiette",["Döner kebab", "Dürüm"]],mexican:["Mexicain","15–28 €","Tacos, quesadillas",["Taco", "Quesadilla"]],portuguese:["Portugais","18–32 €","Bacalhau, pastel de nata",["Bacalhau", "Pastel de nata"]],spanish:["Espagnol","18–32 €","Tapas, paella",["Tapas", "Paella"]],greek:["Grec","15–28 €","Souvlaki, moussaka",["Souvláki", "Moussaka"]],asian:["Asiatique","14–26 €","Nouilles sautées, raviolis",["Nouilles sautées", "Jiaozi"]],seafood:["Poisson","25–50 €","Poisson du jour, fruits de mer",["Poisson (aliment)", "Plateau de fruits de mer"]],steak_house:["Grill","25–50 €","Entrecôte, côte de bœuf",["Entrecôte", "Côte de bœuf"]],vegetarian:["Végétarien","15–28 €","Bowl, plat du jour",["Buddha bowl", "Salade composée"]],african:["Africain","15–28 €","Mafé, poulet yassa",["Mafé", "Yassa"]],moroccan:["Marocain","18–32 €","Couscous, tajine",["Couscous", "Tajine"]],turkish:["Turc","12–25 €","Grillades, pide",["Kebab", "Pide"]],crepe:["Crêpes","10–20 €","Galette complète, crêpe sucrée",["Galette de sarrasin", "Crêpe"]]};
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let data=load("data",null),favs=load("favs",{}),radius=load("radius",700),sort="near",filter="all";
+let data=load("data",null),favs=load("favs",{}),radius=load("radius",700),sort="near",filter="all",query="",busy=false;
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function meters(a,b,c,d){const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.round(Math.hypot(x,y)*6371000)}
+function photoOf(t){
+  const f=t.wikimedia_commons||t.image||"";
+  if(/^File:/i.test(f))return{src:"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f.slice(5))+"?width=700",page:"https://commons.wikimedia.org/wiki/"+encodeURIComponent(f.replace(/ /g,"_"))};
+  return /^https:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(t.image||"")?{src:t.image,page:t.image}:null;
+}
+function img(src,alt,cls){const i=el("img",cls);i.alt=alt;i.loading="lazy";i.decoding="async";i.referrerPolicy="no-referrer";i.src=src;return i}
+let pics=load("pics",{});
+async function loadPics(){
+  const titles=[...new Set(Object.values(C).flatMap(c=>c[3]))].filter(t=>!(t in pics));
+  for(let i=0;i<titles.length;i+=25){
+    const part=titles.slice(i,i+25);
+    try{
+      const u="https://fr.wikipedia.org/w/api.php?"+new URLSearchParams({action:"query",format:"json",origin:"*",redirects:1,prop:"pageimages",piprop:"thumbnail|name",pithumbsize:400,pilimit:50,titles:part.join("|")});
+      const q=(await (await fetch(u)).json()).query;
+      const step=(list,t)=>(list||[]).find(x=>x.from===t)?.to||t;
+      for(const t of part){
+        const name=step(q.redirects,step(q.normalized,t)),p=Object.values(q.pages).find(x=>x.title===name);
+        pics[t]=p?.thumbnail?{src:p.thumbnail.source,page:"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(p.pageimage)}:0;
+      }
+      save("pics",pics);render();
+    }catch{}
+  }
+}
 function segment(id,items,current,pick){$(id).replaceChildren(...items.map(([v,l])=>{const b=el("button",null,l);b.type="button";b.setAttribute("aria-pressed",v===current);b.onclick=()=>pick(v);return b}))}
 
 function parse(json,lat,lon){
@@ -57,18 +96,30 @@ function parse(json,lat,lon){
     const key=(t.cuisine||"").split(";").map(s=>s.trim()).find(s=>C[s]);
     const web=t.website||t["contact:website"]||"";
     return{id:o.type+o.id,name:t.name,key:key||"other",lat:p.lat,lon:p.lon,m:meters(lat,lon,p.lat,p.lon),
-      hours:t.opening_hours||"",phone:(t.phone||t["contact:phone"]||"").split(";")[0],web:/^https?:\/\//i.test(web)?web:""}})
+      hours:t.opening_hours||"",photo:photoOf(t),phone:(t.phone||t["contact:phone"]||"").split(";")[0],web:/^https?:\/\//i.test(web)?web:""}})
   .filter(r=>r.name&&r.lat!=null).sort((a,b)=>a.m-b.m)
   .filter(r=>{const k=r.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,60);
 }
 
+const shown=new Set();
 function card(r,rough){
   const c=C[r.key],a=el("article","card"),top=el("div","top");
+  if(shown.has(r.id))a.style.animation="none";shown.add(r.id);
   const fav=el("button","fav",favs[r.id]?"★":"☆");fav.type="button";fav.setAttribute("aria-label","Favori "+r.name);fav.setAttribute("aria-pressed",!!favs[r.id]);fav.style.background="none";fav.style.color="var(--accent)";
-  fav.onclick=()=>{favs[r.id]?delete favs[r.id]:favs[r.id]=1;save("favs",favs);render()};
+  fav.onclick=()=>{favs[r.id]?delete favs[r.id]:favs[r.id]=r;save("favs",favs);render()};
   top.append(el("h2",null,r.name),fav);
+  if(r.photo){const h=img(r.photo.src,"Photo liée à "+r.name,"hero");h.onerror=()=>h.remove();a.append(h)}
   a.append(top,el("p","meta",(c?c[0]:"Cuisine non précisée")+(rough?"":" · "+r.m+" m")));
-  if(c)a.append(el("p","price","≈ "+c[1]+" par personne"),el("p","dish","Typique : "+c[2]));
+  if(c){
+    const names=c[2].split(", "),grid=el("div","dishes");
+    c[3].forEach((title,i)=>{
+      const f=el("figure"),p=pics[title],name=(names[i]||title).replace(/^./,x=>x.toUpperCase()),ph=()=>el("div","ph","🍽️");
+      if(p){const m=img(p.src,"Illustration : "+name);m.onerror=()=>m.replaceWith(ph());f.append(m)}else f.append(ph());
+      const cap=el("figcaption",null,name);
+      if(p){const l=el("a",null,"Crédit photo");l.href=p.page;l.target="_blank";l.rel="noopener";cap.append(l)}
+      f.append(cap);grid.append(f)});
+    a.append(el("p","price","≈ "+c[1]+" par personne"),el("p","label","Plats typiques de cette cuisine (illustrations)"),grid);
+  }
   if(r.hours)a.append(el("p","meta","Horaires (OSM) : "+r.hours));
   const go=el("div","go");
   [["walking","À pied",rough?"":"~"+Math.max(1,Math.round(r.m*1.3/80))+" min"],["transit","Transports","Voir"],["driving","Voiture",rough?"":"~"+Math.max(1,Math.round(r.m*1.4/250))+" min"]].forEach(([mode,label,time])=>{
@@ -77,7 +128,7 @@ function card(r,rough){
   a.append(go);
   const more=el("div","more");
   const link=(href,text)=>{const l=el("a",null,text);l.href=href;l.target="_blank";l.rel="noopener";more.append(l)};
-  link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.name+" "+r.lat+","+r.lon),"Avis et menu");
+  link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.name+" "+r.lat+","+r.lon),"Vraies photos et avis");
   if(r.web)link(r.web,"Site");
   if(r.phone)link("tel:"+r.phone.replace(/[^+\d]/g,""),"Appeler");
   a.append(more);return a;
@@ -85,19 +136,22 @@ function card(r,rough){
 
 function empty(text){const e=el("div","empty");e.append(el("div",null,"🍽️"),el("p",null,text));return e}
 
+const norm=t=>t.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 function render(){
   segment("radius",[[400,"400 m"],[700,"700 m"],[1500,"1,5 km"]],radius,v=>{radius=v;save("radius",v);render();if(data)search()});
   segment("sort",[["near","Plus proches"],["cheap","Moins chers"],["fav","Favoris ★"]],sort,v=>{sort=v;render()});
+  if(busy)return;
   if(!data){$("chips").replaceChildren();$("list").replaceChildren(empty("Les restaurants autour de toi apparaîtront ici."));return}
   const keys=[...new Set(data.list.map(r=>r.key).filter(k=>C[k]))];
   if(filter!=="all"&&!keys.includes(filter))filter="all";
   segment("chips",[["all","Tout"],...keys.map(k=>[k,C[k][0]])],filter,v=>{filter=v;render()});
   const low=r=>C[r.key]?parseInt(C[r.key][1]):999;
   let list=data.list.filter(r=>filter==="all"||r.key===filter);
-  if(sort==="fav")list=list.filter(r=>favs[r.id]);
+  if(sort==="fav")list=Object.values(favs).filter(r=>r&&r.name&&(filter==="all"||r.key===filter));
+  if(query)list=list.filter(r=>norm(r.name+" "+(C[r.key]?C[r.key][0]:"")).includes(query));
   if(sort==="cheap")list=[...list].sort((a,b)=>low(a)-low(b)||a.m-b.m);
   $("status").textContent=list.length+" restaurant"+(list.length>1?"s":"")+" · recherche de "+new Date(data.at).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(data.rough?" · position imprécise : distances masquées":"");
-  $("list").replaceChildren(...(list.length?list.map(r=>card(r,data.rough)):[empty(sort==="fav"?"Aucun favori dans ces résultats.":"Aucun restaurant trouvé. Élargis le rayon.")]));
+  $("list").replaceChildren(...(list.length?list.map(r=>card(r,data.rough||(sort==="fav"&&!data.list.some(x=>x.id===r.id)))):[empty(sort==="fav"?"Aucun favori pour l’instant. Touche ☆ sur un restaurant.":"Aucun restaurant trouvé. Élargis le rayon.")]));
 }
 
 let run=0;
@@ -109,7 +163,7 @@ function search(){
   navigator.geolocation.getCurrentPosition(async pos=>{
     if(mine!==run)return;
     const{latitude,longitude,accuracy}=pos.coords,lat=+latitude.toFixed(4),lon=+longitude.toFixed(4);
-    say("Recherche des restaurants…");
+    say("Recherche des restaurants…");busy=true;$("list").replaceChildren(el("div","sk"),el("div","sk"),el("div","sk"));
     const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),25000);
     try{
       const q=`[out:json][timeout:20];nwr[amenity=restaurant][name](around:${radius},${lat},${lon});out center 1500;`;
@@ -117,10 +171,13 @@ function search(){
       if(!res.ok)throw new Error(res.status);
       const json=await res.json();
       if(mine!==run)return;
-      data={list:parse(json,lat,lon),at:Date.now(),rough:accuracy>200};save("data",data);render();
-    }catch{if(mine===run)say("Le service de cartes n’a pas répondu. Réessaie dans un instant.")}
+      busy=false;data={list:parse(json,lat,lon),at:Date.now(),rough:accuracy>200};save("data",data);render();
+    }catch{if(mine===run){busy=false;render();say("Le service de cartes n’a pas répondu. Réessaie dans un instant.")}}
     finally{clearTimeout(timer);if(mine===run)done()}
   },err=>{if(mine!==run)return;done();say(err.code===1?"Position refusée. Autorise-la dans Réglages > Confidentialité > Service de localisation.":"Position introuvable. Réessaie près d’une fenêtre.")},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
-$("go").onclick=search;render();if(data)$("go").textContent="Relancer la recherche";
+$("go").onclick=()=>{scrollTo({top:0,behavior:"smooth"});search()};
+$("q").oninput=e=>{query=norm(e.target.value.trim());render()};
+render();loadPics();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});if(data)$("go").textContent="Relancer la recherche";
 </script></body></html>
