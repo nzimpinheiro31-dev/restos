@@ -1,5 +1,5 @@
 // network first so updates arrive, cached copy when offline
-const CACHE="restos-v16";
+const CACHE="restos-v17";
 const FILES=["./","manifest.json","icon.png","leaflet.js","leaflet.css","fonts/familjen-grotesk-latin-400-normal.woff2","fonts/familjen-grotesk-latin-700-normal.woff2","fonts/familjen-grotesk-latin-ext-400-normal.woff2","fonts/familjen-grotesk-latin-ext-700-normal.woff2"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))))});
 // old versions are deleted, or the oldest one would answer when offline

@@ -1,4 +1,4 @@
-"""10 tests de l'application. Tout le réseau est simulé. Lancer : python3 tests/test_app.py
+"""Tests de l'application. Tout le réseau est simulé. Lancer : python3 tests/test_app.py
 Besoin : pip install playwright && playwright install chromium"""
 import datetime, functools, http.server, io, pathlib, sys, threading
 
@@ -25,13 +25,13 @@ BASE = [node(1, name="Midi", cuisine="french", opening_hours="Mo-Su 12:00-14:30,
 MANY = BASE + [node(10 + i, name=f"Adresse {i}") for i in range(30)]
 
 
-def open_app(browser, els=BASE, scheme="light", init=None, calls=None, allow=True):
+def open_app(browser, els=BASE, scheme="light", init=None, calls=None, allow=True, now=NOW):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme, service_workers="block",
                               geolocation={"latitude": 48.885, "longitude": 2.336, "accuracy": 20}, permissions=["geolocation"])
     page = ctx.new_page()
     page.errors = []
     page.on("pageerror", lambda e: page.errors.append(str(e)))
-    page.clock.set_fixed_time(NOW)
+    page.clock.set_fixed_time(now)
     if init:
         page.add_init_script(init)
 
@@ -135,11 +135,33 @@ def t10_position_de_defilement(b):
     assert p.evaluate("document.activeElement.id") != "q"
 
 
+def t11_jours_feries(b):
+    els = [node(1, name="Ferie", opening_hours="Mo-Su 12:00-14:30; PH off"),
+           node(2, name="Dimanche", opening_hours="Mo-Sa 12:00-14:30; Su,PH off"),
+           node(3, name="Nuit", opening_hours="Mo-Su 19:00-02:00; PH off"),
+           node(4, name="Ailleurs", opening_hours="Mo-Su 12:00-14:30")]
+    state = lambda p, name: card(p, name).locator(".tag").first.text_content()
+    # 1er janvier (vendredi) et lundi de Pâques 2027
+    for day in (datetime.datetime(2027, 1, 1, 13), datetime.datetime(2027, 3, 29, 13)):
+        p = open_app(b, els=els, now=day)
+        assert state(p, "Ferie") == "Fermé, ouvre à 12:00", (day, state(p, "Ferie"))  # le lendemain
+        assert state(p, "Dimanche").startswith("Fermé"), (day, state(p, "Dimanche"))
+        assert state(p, "Ailleurs").startswith("Ouvert"), (day, state(p, "Ailleurs"))
+    # la veille au soir : pas de fausse réouverture le lendemain, et la nuit entamée continue
+    p = open_app(b, els=els, now=datetime.datetime(2026, 12, 31, 23, 0))
+    assert state(p, "Ferie") == "Fermé", state(p, "Ferie")
+    p = open_app(b, els=els, now=datetime.datetime(2027, 1, 1, 1, 0))
+    assert state(p, "Nuit") == "Ouvert, ferme à 02:00", state(p, "Nuit")
+    # un lundi ordinaire reste inchangé
+    assert state(open_app(b, els=els), "Ferie") == "Ouvert, ferme à 14:30"
+
+
 if __name__ == "__main__":
-    failed = 0
+    failed = total = 0
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         for name, test in sorted((n, f) for n, f in globals().items() if n[:1] == "t" and n[1:3].isdigit()):
+            total += 1
             try:
                 test(browser)
                 print("OK   ", name)
@@ -149,5 +171,5 @@ if __name__ == "__main__":
             for context in browser.contexts:
                 context.close()
         browser.close()
-    print(f"{10 - failed}/10 réussis")
+    print(f"{total - failed}/{total} réussis")
     sys.exit(1 if failed else 0)
